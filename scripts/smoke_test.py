@@ -188,8 +188,9 @@ def main(base):
         page.goto(base, wait_until="networkidle")
         check(not page.locator("#map.leaflet-container").count(), "map starts lazily")
         check(page.evaluate("typeof OLPlayer === 'undefined'"), "player deferred until the first tour")
-        page.hover("header [data-tour-open]")
-        page.wait_for_function("performance.getEntriesByType('resource').some(e => e.name.includes('tour-player.js'))")
+        with page.expect_response("**/tour-player.js*") as player:
+            page.hover("header [data-tour-open]")
+        check(player.value.ok, "preloaded the tour player on hover")
         with page.expect_response("**/countries-50m*.json*") as geo:
             page.click("header [data-tour-open]")
         check(geo.value.ok and page.locator("#tourPlayer").is_visible(), "history opens with local geography")
