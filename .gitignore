@@ -7,3 +7,6 @@ go.sum
 .claude/settings.local.json
 .claude-flow/
 .swarm/
+
+/target/
+/build-tools/node_modules/

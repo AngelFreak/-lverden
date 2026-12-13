@@ -10,7 +10,6 @@ esac
 if [[ "$mode" == stage ]]; then
   ssh hetzdock 'cmp ~/olverden/holding.caddy ~/importtal/sites/olverden.caddy'
 fi
-go test ./...
 docker build -t olverden:latest .
 # Use the app's headers and routing with the existing global ACME settings.
 sed '1,/^}$/d' Caddyfile | ssh hetzdock 'cat > ~/olverden/live.caddy'
@@ -22,8 +21,8 @@ cd ~/olverden
 caddy() { docker exec importtal_caddy_1 caddy "$@"; }
 docker cp live.caddy importtal_caddy_1:/tmp/olverden.caddy
 caddy validate --config /tmp/olverden.caddy --adapter caddyfile
-docker-compose -f compose.yml up -d olverden
-# Compose returns before the Go server finishes preparing embedded assets.
+docker-compose -f compose.yml up -d -t 1 olverden
+# Compose returns before the replacement starts listening.
 for attempt in {1..20}; do
   if docker exec importtal_caddy_1 wget -qO- -T 2 http://olverden:8087/health | grep -qx ok; then
     break

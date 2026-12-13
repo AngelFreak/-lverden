@@ -1,4 +1,5 @@
-# Keep the build context minimal — only main.go, go.mod, and web/ are needed.
+target
+**/node_modules
 ølverden
 *.png
 *.log

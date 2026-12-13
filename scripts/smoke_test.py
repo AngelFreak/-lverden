@@ -59,7 +59,7 @@ def main(base):
             third = sorted(x for x in hosts if x and x != host)
             check(not third, f"no third-party hosts (saw {third})")
             check(not errors, f"no console errors or CSP violations (saw {errors[:3]})")
-            check(page.evaluate("typeof d3 === 'object' && typeof L === 'object'"), "D3 and Leaflet loaded")
+            check(page.evaluate("typeof d3 === 'object' && typeof L === 'undefined'"), "D3 ready and Leaflet deferred")
             # fonts.check() is true when no @font-face matches at all, so look for real loaded faces.
             fonts = page.evaluate("""async () => { await document.fonts.ready;
                 const loaded = n => [...document.fonts].some(f => f.family.replace(/"/g, '') === n && f.status === 'loaded');
@@ -100,6 +100,7 @@ def main(base):
             page.click("[data-fly-map]")
             page.wait_for_selector("#map .country-border", state="attached", timeout=8000)
             page.wait_for_timeout(1100)
+            check(page.evaluate("performance.getEntriesByType('resource').filter(e => e.name.includes('leaflet-1.9.4.js')).length === 1"), "Leaflet loaded once")
             check(page.locator("#map .country-border").count() > 150 and
                   page.locator("#map .leaflet-tile").count() == 0, "local map geometry loaded")
             check(page.evaluate("""() => {
@@ -185,7 +186,7 @@ def main(base):
         page.route(re.compile(r".*/$"), with_csp)
         page.goto(base, wait_until="networkidle")
         check(not page.locator("#map.leaflet-container").count(), "map starts lazily")
-        with page.expect_response("**/countries-50m.json") as geo:
+        with page.expect_response("**/countries-50m.json*") as geo:
             page.click("header [data-tour-open]")
         check(geo.value.ok and page.locator("#tourPlayer").is_visible(), "history opens with local geography")
         page.click("#playerPlay")

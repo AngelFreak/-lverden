@@ -37,7 +37,7 @@ xn--lverden-p1a.dk, www.xn--lverden-p1a.dk {
 
 	encode zstd gzip
 
-	# The app is a self-contained Go binary embedding all assets.
+	# The app is a self-contained Rust binary embedding all assets.
 	reverse_proxy olverden:8087
 
 	# Canonicalise www -> apex.

@@ -2,7 +2,7 @@
 
 A stunning, fully interactive atlas of beer: **109 styles**, each with its birthplace, its numbers, and its story — connected across a taxonomy tree, a world map, and deep data you can dig into for hours.
 
-Built as a single self-contained Go binary. Dark amber-noir aesthetic, real SRM colour throughout, zero build step.
+Built as a single self-contained Rust binary. Dark amber-noir aesthetic, real SRM colour throughout.
 
 ![Ølverden hero](olverden-hero.png)
 
@@ -41,25 +41,21 @@ Danish is the default language. The header switch remembers the language in loca
 
 ## Run
 
+Build and serve the optimized image at [localhost:8087](http://localhost:8087).
+
 ```bash
-./ølverden
-# or
-go run main.go
+docker build -t olverden:local .
+docker run --rm -p 127.0.0.1:8087:8087 olverden:local
 ```
 
-Ølverden picks the `PORT` env var if set, else tries common dev ports, else a free high port — and prints the exact URL:
-
-```
-🍺  Ølverden is ready!
-    → http://localhost:8081
-```
+For native development, install Rust with Cargo and Python with Brotli (`python3 -m pip install brotli==1.1.0`). Run `cargo run --locked` to embed the original web files. Set `PORT` to override 8087. The server also exposes `/health`.
 
 ## Tech
 
-- **Go** + `go:embed` (serves the whole `web/` directory from one binary)
+- **Rust** with Hyper and a single-threaded Tokio runtime
 - **D3 7.9.2** (tree + charts) and **Leaflet 1.9.4** (map), vendored in `web/vendor/` — no CDNs, no CSS framework
-- The Go server fingerprints asset URLs (`?v=<hash>`), negotiates Brotli or gzip and answers revalidation with 304s
-- The Docker build runs `optimize.py` on a copy of the site. It subsets the fonts, bundles and minifies app scripts and styles, and precompresses JavaScript, SVG and map data with Brotli.
+- The Rust build fingerprints asset URLs (`?v=<hash>`), and generates Brotli and gzip variants. The server supports conditional requests and immutable caching for matching hashes
+- The Docker build runs `optimize.py` on a copy of the site. It subsets the fonts, bundles and minifies app scripts and styles, and uses only the D3 exports in `build-tools/d3.js`. Leaflet loads on demand for the map and globe.
 - Pure vanilla JS, modular; custom SVG glassware and SRM colour engine — no heavy viz frameworks
 - Fonts: Young Serif (display), Schibsted Grotesk (UI), Spline Sans Mono (data), self-hosted in `web/fonts/` (OFL)
 - Fully responsive, keyboard-navigable, and `prefers-reduced-motion` aware
@@ -74,8 +70,8 @@ Run `node scripts/validate-data.js` to validate the dataset (schema completeness
 
 ## Tests
 
-- `go test ./...` — asset server: fingerprinting, caching headers, gzip, 304s, and that every reference in the embedded `index.html` resolves.
-- `python3 scripts/smoke_test.py http://localhost:8080` — drives the running site in Chrome (Playwright) under the production CSP from the Caddyfile: no third-party requests, no console errors, selection sync, every Deep Data view renders, nav reachable and no overflow at 1440/1024/768/390, lazy map + tours. Set `PLAYWRIGHT_CHROME=/usr/bin/google-chrome` to use system Chrome.
+- `cargo test --locked` — asset server: fingerprinting, caching headers, gzip, 304s, and that every reference in the embedded `index.html` resolves.
+- `python3 scripts/smoke_test.py http://localhost:8087` — drives the running site in Chrome (Playwright) under the production CSP from the Caddyfile: no third-party requests, no console errors, selection sync, every Deep Data view renders, nav reachable and no overflow at 1440/1024/768/390, lazy map + tours. Set `PLAYWRIGHT_CHROME=/usr/bin/google-chrome` to use system Chrome.
 
 ## Architecture
 
@@ -101,6 +97,6 @@ web/
 
 ## Philosophy
 
-Small, delightful, zero-build, beautiful, educational, and historically grounded.
+Small, delightful, beautiful, educational, and historically grounded.
 
 Enjoy responsibly. 🍺

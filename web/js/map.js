@@ -4,7 +4,21 @@
 (function () {
   "use strict";
   var OL = window.OL, D = OL.data;
-  if (typeof L === "undefined") { console.warn("[olverden] Leaflet missing, map disabled"); return; }
+  const sources = document.getElementById("map").dataset;
+  let leaflet;
+  function loadLeaflet() {
+    if (!leaflet) leaflet = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = sources.leafletSrc;
+      script.onload = () => window.L ? resolve() : reject(new Error("Leaflet unavailable"));
+      script.onerror = () => reject(new Error("Leaflet failed to load"));
+      document.head.appendChild(script);
+    }).catch(error => {
+      leaflet = null;
+      throw error;
+    });
+    return leaflet;
+  }
 
   var map, orbLayer, selLayer, journeyLayer, arcLayer;
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -31,7 +45,7 @@
   // The atlas and animated globe share one lazy request.
   let geography;
   function countries() {
-    if (!geography) geography = fetch("vendor/countries-50m.json").then(response => {
+    if (!geography) geography = fetch(sources.geoSrc).then(response => {
       if (!response.ok) throw new Error(response.statusText);
       return response.json();
     }).catch(error => {
@@ -315,8 +329,10 @@
   });
 
   window.OLMap = {
-    countries: countries,
-    init: function () {
+    // The globe uses Leaflet's line simplifier, but does not need a map instance.
+    countries: () => Promise.all([countries(), loadLeaflet()]).then(([data]) => data),
+    init: async function () {
+      await loadLeaflet();
       if (map) return; // idempotent: boot starts it lazily, tours may ask again
       init();
       // Leaflet needs a size recalc if container was hidden/resized

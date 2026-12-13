@@ -249,7 +249,7 @@
      when the panel comes within 600px of the viewport. */
   function initMapWhenNear() {
     if (!window.OLMap) return;
-    function start() { try { window.OLMap.init(); } catch (e) { console.error("map init", e); } }
+    function start() { window.OLMap.init().catch(e => console.error("map init", e)); }
     var el = document.getElementById("map");
     if (!el || !("IntersectionObserver" in window)) { start(); return; }
     var io = new IntersectionObserver(function (entries) {
@@ -260,9 +260,7 @@
 
   /* ===================== BOOT ===================== */
   function boot() {
-    // guard against missing CDN libs
     if (typeof d3 === "undefined") console.warn("[olverden] D3 failed to load — tree/charts limited.");
-    if (typeof L === "undefined") console.warn("[olverden] Leaflet failed to load — map disabled.");
 
     OL.loadJourney();
 

@@ -491,9 +491,9 @@
     if (cmp) { OL.toggleCompare(cmp.dataset.toggleCompare); return; }
     var fly = e.target.closest("[data-fly-map]");
     if (fly) {
-      window.OLMap.init();
       document.querySelector(".area-map").scrollIntoView({ block: "center" });
-      OL.emit("fly-request", fly.dataset.flyMap);
+      window.OLMap.init().then(() => OL.emit("fly-request", fly.dataset.flyMap))
+        .catch(() => window.toast(OLText("Could not load country borders"), "!"));
       return;
     }
   });

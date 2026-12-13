@@ -2,13 +2,13 @@
 
 For the shared Hetzner host, see [the deployment script and instructions](deploy/hetzdock/README.md). The standalone setup below runs its own proxy.
 
-Ølverden ships as a single self-contained Go binary (all assets embedded via
-`go:embed`). This directory packages it as a Docker image behind **Caddy**, which
+Ølverden ships as a single self-contained Rust binary (all assets embedded via
+`include_bytes!`). This directory packages it as a Docker image behind **Caddy**, which
 terminates TLS (Let's Encrypt) and reverse-proxies to the app — served at
 **ølverden.dk** (`xn--lverden-p1a.dk`).
 
 ```
-Internet ──443──▶ Caddy ──8087──▶ olverden (Go binary, assets embedded)
+Internet ──443──▶ Caddy ──8087──▶ olverden (Rust binary, assets embedded)
                   (TLS, HSTS,        (internal-only, non-root,
                    CSP, HTTP/3)        read-only rootfs)
 ```
@@ -17,7 +17,7 @@ Internet ──443──▶ Caddy ──8087──▶ olverden (Go binary, asset
 
 | File | Purpose |
 |---|---|
-| `Dockerfile` | Multi-stage build → static Go binary in a non-root scratch image with a built-in health check |
+| `Dockerfile` | Multi-stage build → static Rust binary in a non-root scratch image with a built-in health check |
 | `docker-compose.yml` | `olverden` + `caddy` services, hardened (cap_drop, no-new-privileges, read-only, pinned Caddy digest) |
 | `Caddyfile` | TLS + reverse proxy + security headers + a CSP tuned to what the app loads |
 | `.env.example` | Template — copy to `.env`, set `ACME_EMAIL` |

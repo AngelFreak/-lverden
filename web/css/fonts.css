@@ -1,4 +1,4 @@
-/* Self-hosted fonts (SIL Open Font License), served from the Go binary.
+/* Self-hosted fonts (SIL Open Font License), served from the Rust binary.
    Files are Google Fonts' latin + latin-ext woff2 subsets; the two variable
    families cover their whole weight range in one file. */
 @font-face {

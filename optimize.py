@@ -6,7 +6,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import brotli
 from fontTools import subset
 from fontTools.ttLib import TTFont
 
@@ -55,9 +54,3 @@ html = bundle(html, r'<script defer src="(js/[^"]+\.js)"></script>', out / "js/s
 # Keep fonts and Leaflet separate to preserve cascade order and relative URLs.
 html = bundle(html, r'<link rel="stylesheet" href="(css/(?!fonts\.css)[^"]+\.css)" />', out / "css/site.css")
 index.write_text(html)
-# HTML and CSS are rewritten by Go at startup. Only precompress stable bodies.
-for path in list(out.rglob("*")):
-    if path.suffix in {".js", ".json", ".svg"}:
-        encoded = brotli.compress(path.read_bytes(), quality=10)
-        if len(encoded) < path.stat().st_size:
-            path.with_name(path.name + ".br").write_bytes(encoded)

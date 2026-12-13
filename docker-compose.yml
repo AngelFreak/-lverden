@@ -1,5 +1,5 @@
 # docker-compose.yml — Ølverden (ølverden.dk)
-# Two services: the self-contained Go app + Caddy for TLS termination and
+# Two services: the self-contained Rust app + Caddy for TLS termination and
 # reverse proxy. Hardened per the vesperX/devops conventions (pinned Caddy
 # image + digest, cap_drop, no-new-privileges, healthchecks, capped logging).
 #
@@ -14,7 +14,7 @@ x-logging: &default-logging
 
 services:
   # ---------------------------------------------------------------------------
-  # Ølverden — the app. Self-contained Go binary, assets embedded. Internal only.
+  # Ølverden — the app. Self-contained Rust binary, assets embedded. Internal only.
   # ---------------------------------------------------------------------------
   olverden:
     build:
