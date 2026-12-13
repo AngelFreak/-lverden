@@ -23,7 +23,17 @@ caddy() { docker exec importtal_caddy_1 caddy "$@"; }
 docker cp live.caddy importtal_caddy_1:/tmp/olverden.caddy
 caddy validate --config /tmp/olverden.caddy --adapter caddyfile
 docker-compose -f compose.yml up -d olverden
-docker exec importtal_caddy_1 wget -qO- -T 5 http://olverden:8087/health
+# Compose returns before the Go server finishes preparing embedded assets.
+for attempt in {1..20}; do
+  if docker exec importtal_caddy_1 wget -qO- -T 2 http://olverden:8087/health | grep -qx ok; then
+    break
+  fi
+  if [ "$attempt" -eq 20 ]; then
+    echo "Ølverden did not become ready" >&2
+    exit 1
+  fi
+  sleep 1
+done
 if [ "$1" = publish ]; then
   route=../importtal/sites/olverden.caddy
   cp "$route" previous.caddy
