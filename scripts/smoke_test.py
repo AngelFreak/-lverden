@@ -9,6 +9,7 @@ broken selection sync, horizontal overflow, and an unreachable nav.
 usage:  python3 scripts/smoke_test.py http://localhost:8080
 needs:  pip install playwright  (uses system Chrome if PLAYWRIGHT_CHROME is set)
 """
+import json
 import os
 import re
 import sys
@@ -186,9 +187,14 @@ def main(base):
         page.route(re.compile(r".*/$"), with_csp)
         page.goto(base, wait_until="networkidle")
         check(not page.locator("#map.leaflet-container").count(), "map starts lazily")
-        with page.expect_response("**/countries-50m.json*") as geo:
+        check(page.evaluate("typeof OLPlayer === 'undefined'"), "player deferred until the first tour")
+        page.hover("header [data-tour-open]")
+        page.wait_for_function("performance.getEntriesByType('resource').some(e => e.name.includes('tour-player.js'))")
+        with page.expect_response("**/countries-50m*.json*") as geo:
             page.click("header [data-tour-open]")
         check(geo.value.ok and page.locator("#tourPlayer").is_visible(), "history opens with local geography")
+        check(json.loads(page.evaluate("async () => JSON.stringify(await OLMap.countries())")) == json.loads(
+            (ROOT / "web/vendor/countries-50m.json").read_text()), "all map coordinates and metadata match the source")
         page.click("#playerPlay")
         check("Afspil" in page.inner_text("#playerPlay"), "autoplay pauses")
         page.keyboard.press("ArrowRight")
@@ -249,6 +255,8 @@ def main(base):
             page.click("#playerRail button:last-child")
             page.click("#playerNext")
             check(not page.locator("#tourPlayer").is_visible(), route_id + " finishes")
+        check(page.evaluate("performance.getEntriesByType('resource').filter(e => e.name.includes('tour-player.js')).length") == 1,
+              "tour code downloaded only once")
         check(not errors, f"tour runs without errors (saw {errors[:3]})")
         page.close()
         browser.close()

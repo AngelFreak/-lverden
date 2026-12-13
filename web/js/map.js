@@ -42,12 +42,33 @@
   }
   function d3avg(a) { return a.reduce(function (x, y) { return x + y; }, 0) / a.length; }
 
+  // Only the optimized build uses offsets. Reconstruct once for both renderers.
+  function unpackMap(data) {
+    for (const {geometry} of data.features) {
+      const parts = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
+      for (const polygon of parts) {
+        for (let r = 0; r < polygon.length; r++) {
+          const deltas = polygon[r], ring = [];
+          let x = 0, y = 0;
+          for (let i = 0; i < deltas.length; i += 2) {
+            x += deltas[i];
+            y += deltas[i + 1];
+            ring.push([x / 1000, y / 1000]);
+          }
+          polygon[r] = ring;
+        }
+      }
+    }
+    return data;
+  }
+
   // The atlas and animated globe share one lazy request.
   let geography;
   function countries() {
     if (!geography) geography = fetch(sources.geoSrc).then(response => {
       if (!response.ok) throw new Error(response.statusText);
-      return response.json();
+      return sources.geoSrc.includes(".delta.json")
+        ? response.json().then(unpackMap) : response.json();
     }).catch(error => {
       geography = null;
       throw error;

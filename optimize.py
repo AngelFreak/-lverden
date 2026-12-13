@@ -1,5 +1,6 @@
 """Generate production web assets in a fresh directory, leaving sources intact."""
 import io
+import json
 import re
 import shutil
 import subprocess
@@ -25,6 +26,33 @@ def bundle(html, pattern, target):
     target.write_bytes(result.stdout)
     link = str(target.relative_to(out))
     return re.sub(pattern, lambda m: m[0].replace(m[1], link) if m[1] == paths[0] else "", html)
+
+
+def pack_map(path):
+    """Store the source's exact thousandths of a degree as successive offsets."""
+    data = json.loads(path.read_text())
+    for feature in data["features"]:
+        geometry = feature["geometry"]
+        parts = geometry["coordinates"]
+        if geometry["type"] == "Polygon":
+            parts = [parts]
+        elif geometry["type"] != "MultiPolygon":
+            raise ValueError("Unsupported map geometry")
+        for polygon in parts:
+            for ring in polygon:
+                a = b = 0
+                offsets = []
+                for x, y in ring:
+                    i, j = round(x * 1000), round(y * 1000)
+                    if (i / 1000, j / 1000) != (x, y):
+                        raise ValueError("New geography requires higher precision")
+                    offsets.extend((i - a, j - b))
+                    a, b = i, j
+                ring[:] = offsets
+    target = path.with_suffix(".delta.json")
+    target.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False))
+    path.unlink()
+    return target.name
 
 
 out = Path(sys.argv[1])
@@ -53,4 +81,5 @@ for path in out.glob("fonts/*.woff2"):
 html = bundle(html, r'<script defer src="(js/[^"]+\.js)"></script>', out / "js/site.js")
 # Keep fonts and Leaflet separate to preserve cascade order and relative URLs.
 html = bundle(html, r'<link rel="stylesheet" href="(css/(?!fonts\.css)[^"]+\.css)" />', out / "css/site.css")
-index.write_text(html)
+geo = out / "vendor/countries-50m.json"
+index.write_text(html.replace(geo.name, pack_map(geo)))

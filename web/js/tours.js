@@ -117,11 +117,40 @@
     }
   });
 
-  function startTour(id) {
+  // Native builds use the vendored D3. Production includes globe math in this module.
+  const playerUrl = new URL(document.getElementById("tourPlayer").dataset.src, document.baseURI);
+  // Warm the module on intent, without running any player code during page load.
+  function preparePlayer(event) {
+    if (!event.target.closest("[data-tour-open]") || window.OLPlayer) return;
+    const link = document.createElement("link");
+    link.rel = "modulepreload";
+    link.href = playerUrl.href;
+    document.head.appendChild(link);
+    for (const type of intentEvents) document.removeEventListener(type, preparePlayer);
+  }
+  const intentEvents = ["pointerover", "pointerdown", "focusin"];
+  for (const type of intentEvents) document.addEventListener(type, preparePlayer);
+
+  let opening = false;
+  async function startTour(id) {
     const tour = D.tours.find(t => t.id === id);
-    if (!tour) return;
+    if (!tour || opening) return;
     if (coach.classList.contains("show")) finishCoach();
-    window.OLPlayer.open(tour);
+    opening = true;
+    const trigger = document.activeElement;
+    try {
+      if (!window.OLPlayer) {
+        trigger.setAttribute("aria-busy", "true");
+        await import(playerUrl.href);
+      }
+      window.OLPlayer.open(tour);
+    } catch (error) {
+      console.error("Tour player", error);
+      window.toast(OLText("Could not load the tour. Please try again."), "!");
+    } finally {
+      trigger.removeAttribute("aria-busy");
+      opening = false;
+    }
   }
 
   // Global tour-open delegation (nav button, hero, cards)
@@ -233,7 +262,7 @@
         // don't interrupt them by popping a coach that scrolls the page. Mark
         // onboarded so it doesn't nag on the next load either.
         if (window.scrollY > 200) { OL.setOnboarded(); return; }
-        if (!document.getElementById("tourPlayer").open) showCoach();
+        if (!opening && !document.getElementById("tourPlayer").open) showCoach();
       }, 2800);
     },
     start: startTour,

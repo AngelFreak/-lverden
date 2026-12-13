@@ -184,6 +184,7 @@
     "Strong Lager": "Stærk lager",
     "Farmhouse": "Gårdøl",
     "Historical & Smoke": "Historisk øl og røgøl",
+    "Could not load the tour. Please try again.": "Rundvisningen kunne ikke indlæses. Prøv igen.",
     "Could not load country borders": "Landegrænserne kunne ikke indlæses",
     "SRM (colour)": "SRM (farve)",
     "all": "alle",

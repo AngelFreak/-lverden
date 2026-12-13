@@ -55,7 +55,8 @@ For native development, install Rust with Cargo and Python with Brotli (`python3
 - **Rust** with Hyper and a single-threaded Tokio runtime
 - **D3 7.9.2** (tree + charts) and **Leaflet 1.9.4** (map), vendored in `web/vendor/` — no CDNs, no CSS framework
 - The Rust build fingerprints asset URLs (`?v=<hash>`), and generates Brotli and gzip variants. The server supports conditional requests and immutable caching for matching hashes
-- The Docker build runs `optimize.py` on a copy of the site. It subsets the fonts, bundles and minifies app scripts and styles, and uses only the D3 exports in `build-tools/d3.js`. Leaflet loads on demand for the map and globe.
+- The Docker build runs `optimize.py` on a copy of the site. It subsets the fonts, bundles and minifies app scripts and styles, and splits D3 between the main charts and the tour player. Hovering over, pressing or focusing a tour button preloads the player. Leaflet loads when the map approaches the viewport or a tour opens.
+- Production map data stores consecutive coordinate differences in thousandths of a degree. Both renderers share the restored GeoJSON. The build rejects any loss of precision, and the browser tests compare the restored data with the original file.
 - Pure vanilla JS, modular; custom SVG glassware and SRM colour engine — no heavy viz frameworks
 - Fonts: Young Serif (display), Schibsted Grotesk (UI), Spline Sans Mono (data), self-hosted in `web/fonts/` (OFL)
 - Fully responsive, keyboard-navigable, and `prefers-reduced-motion` aware
