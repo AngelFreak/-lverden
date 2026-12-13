@@ -1,0 +1,9 @@
+ølverden
+*.exe
+go.sum
+.DS_Store
+.env
+*.png
+.claude/settings.local.json
+.claude-flow/
+.swarm/

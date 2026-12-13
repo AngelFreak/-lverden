@@ -1,0 +1,51 @@
+# Caddyfile — Ølverden (ølverden.dk)
+# TLS termination (Let's Encrypt) + reverse proxy to the app container.
+# Style follows the vesperX/devops public Caddy conventions.
+{
+	email {$ACME_EMAIL}
+}
+
+# Security headers safe for this app. HSTS + hardening.
+(base_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+
+# Content-Security-Policy tuned to exactly what Ølverden loads:
+#   scripts : self + Tailwind CDN (needs unsafe-eval/inline — it's a JIT compiler),
+#             D3 (d3js.org), Leaflet (unpkg.com). Inline <script> config + handlers.
+#   styles  : self + Google Fonts CSS + Leaflet CSS (unpkg) + unsafe-inline
+#             (Tailwind injects a <style>; the app uses inline style="" heavily).
+#   fonts   : Google Fonts static (fonts.gstatic.com).
+#   images  : self + data: (SVG/favicon) + CartoDB dark map tiles + Leaflet markers.
+# script-src is strict: no 'unsafe-eval', no 'unsafe-inline' — the app has no
+# inline <script> and no inline event handlers, so scripts run only from self,
+# D3, and Leaflet. style-src keeps 'unsafe-inline' because the markup uses
+# inline style="" attributes (styles, unlike scripts, can't run code).
+(app_csp) {
+	header {
+		Content-Security-Policy "default-src 'self'; script-src 'self' https://d3js.org https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.basemaps.cartocdn.com https://unpkg.com; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+	}
+}
+
+# ølverden.dk in punycode (IDN). Let's Encrypt issues the cert for this A-label
+# form; Caddy accepts either but punycode is unambiguous for the cert subject.
+# (ølverden.dk == xn--lverden-p1a.dk)
+xn--lverden-p1a.dk, www.xn--lverden-p1a.dk {
+	import base_headers
+	import app_csp
+
+	encode zstd gzip
+
+	# The app is a self-contained Go binary embedding all assets.
+	reverse_proxy olverden:8087
+
+	# Canonicalise www -> apex.
+	@www host www.xn--lverden-p1a.dk
+	redir @www https://xn--lverden-p1a.dk{uri} permanent
+}

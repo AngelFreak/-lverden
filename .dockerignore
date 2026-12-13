@@ -1,0 +1,20 @@
+# Keep the build context minimal — only main.go, go.mod, and web/ are needed.
+ølverden
+*.png
+*.log
+.git
+.gitignore
+.claude
+.playwright-mcp
+scripts
+IMPLEMENTATION_PLAN.md
+PRODUCT.md
+DESIGN.md
+README.md
+DEPLOY.md
+Dockerfile
+.dockerignore
+docker-compose.yml
+Caddyfile
+.env
+.env.example
