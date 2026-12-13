@@ -32,6 +32,7 @@
 # form; Caddy accepts either but punycode is unambiguous for the cert subject.
 # (ølverden.dk == xn--lverden-p1a.dk)
 xn--lverden-p1a.dk, www.xn--lverden-p1a.dk {
+	import *analytics.inc
 	import base_headers
 	import app_csp
 
