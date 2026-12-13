@@ -28,7 +28,7 @@ come from data; SRM strip shows the real distribution and fits on mobile; dark
 marks get a keyline; empty-journey buttons disabled.
 **Tests**: Playwright screenshots at 1440, 1024, 768, 390; no horizontal overflow;
 keyboard reaches nav at 390px.
-**Status**: Not Started
+**Status**: Complete
 
 ## Stage 4: Better data visualization
 **Goal**: Charts use the full BJCP ranges and the beer-colour encoding honestly.

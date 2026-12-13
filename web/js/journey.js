@@ -17,6 +17,9 @@
   function render() {
     var ids = OL.state.journey;
     progress.innerHTML = '<b>' + ids.length + '</b> of ' + D.styles.length + ' styles collected';
+    // Nothing to copy or clear in an empty passport.
+    document.getElementById("journeyShare").disabled = !ids.length;
+    document.getElementById("journeyClear").disabled = !ids.length;
 
     if (!ids.length) {
       container.innerHTML =

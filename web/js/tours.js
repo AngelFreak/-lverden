@@ -41,26 +41,37 @@
   }, true);
 
   /* ===================== RENDER STATIC CONTENT ===================== */
-  // Tour cards
+  // Tours: each is a tasting flight. Its stops are drawn as their real
+  // glasses and SRM colours, so the list itself shows where a tour goes.
   var tourGrid = document.getElementById("tourGrid");
+  tourGrid.className = "flight-list";
   tourGrid.innerHTML = D.tours.map(function (t) {
-    return '<div class="article-card" data-tour-open="' + t.id + '" role="button" tabindex="0">' +
-      '<div class="ac-icon">' + t.icon + '</div>' +
-      '<h3>' + t.title + '</h3>' +
-      '<p class="ac-dek">' + t.blurb + '</p>' +
-      '<div class="ac-more">Begin walkthrough · ' + t.steps.length + ' stops →</div>' +
-    '</div>';
+    var glasses = t.steps.map(function (st) {
+      var s = OL.byId[st.style];
+      return s ? window.OLGlass.svg(s, { w: 20, h: 30 }) : "";
+    }).join("");
+    var names = t.steps.map(function (st) { return OL.byId[st.style] ? OL.byId[st.style].name : ""; })
+      .filter(Boolean).join(", ");
+    return '<button type="button" class="flight" data-tour-open="' + t.id + '">' +
+      '<span class="flight-paddle" aria-hidden="true">' + glasses + '</span>' +
+      '<span class="flight-text">' +
+        '<span class="flight-title">' + t.title + '</span>' +
+        '<span class="flight-blurb">' + t.blurb + '</span>' +
+        '<span class="sr-only">Stops: ' + names + '.</span>' +
+      '</span>' +
+      '<span class="flight-meta">' + t.steps.length + ' stops <span aria-hidden="true">→</span></span>' +
+    '</button>';
   }).join("");
 
-  // Articles
+  // Articles: one lead story, the rest as an index.
   var articleGrid = document.getElementById("articleGrid");
-  articleGrid.innerHTML = D.articles.map(function (a) {
-    return '<div class="article-card" data-article="' + a.id + '" role="button" tabindex="0">' +
-      '<div class="ac-icon">' + a.icon + '</div>' +
-      '<h3>' + a.title + '</h3>' +
-      '<p class="ac-dek">' + a.dek + '</p>' +
-      '<div class="ac-more">Read the story →</div>' +
-    '</div>';
+  articleGrid.className = "story-list";
+  articleGrid.innerHTML = D.articles.map(function (a, i) {
+    return '<button type="button" class="story' + (i === 0 ? ' story-lead' : '') + '" data-article="' + a.id + '">' +
+      '<span class="story-title">' + a.title + '</span>' +
+      '<span class="story-dek">' + a.dek + '</span>' +
+      '<span class="story-more">Read the story <span aria-hidden="true">→</span></span>' +
+    '</button>';
   }).join("");
 
   // Timeline
@@ -94,7 +105,7 @@
     if (!a) return;
     modal.innerHTML =
       '<button class="modal-close" aria-label="Close">✕</button>' +
-      '<div class="modal-head"><div class="m-icon">' + a.icon + '</div>' +
+      '<div class="modal-head">' +
       '<h2 id="articleModalTitle">' + a.title + '</h2>' +
       '<p class="m-dek">' + a.dek + '</p></div>' +
       '<div class="modal-body">' + a.body.map(function (p) { return '<p>' + p + '</p>'; }).join("") + '</div>';
@@ -118,6 +129,9 @@
   });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Enter") {
+      // Native buttons already turn Enter into a click; handling it here too
+      // would open the article or tour twice.
+      if (e.target.tagName === "BUTTON") return;
       var art = e.target.closest && e.target.closest("[data-article]");
       if (art) { openArticle(art.dataset.article); }
       var tr = e.target.closest && e.target.closest("[data-tour-open]");

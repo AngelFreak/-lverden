@@ -1,7 +1,7 @@
 /* ==========================================================================
    ØLVERDEN — main.css
    Amber-noir design system. Tokens per DESIGN.md. Dark-only theme.
-   Tailwind (CDN) handles layout utilities; this file owns identity + custom UI.
+   No CSS framework: this file owns tokens, identity and core UI.
    ========================================================================== */
 
 /* -------------------------------------------------------------------------- */
@@ -276,8 +276,22 @@ button { font-family: inherit; cursor: pointer; }
 
 .nav-logo { width: 30px; height: 30px; }
 
+.nav-tour { white-space: nowrap; margin-left: 0.4rem; }
+
+/* Below 860px the section links move to their own row instead of vanishing:
+   a single scrollable line, no menu to open. */
 @media (max-width: 860px) {
-  .nav-links { display: none; }
+  .nav-inner { flex-wrap: wrap; height: auto; row-gap: 0; padding-top: 0.55rem; }
+  .nav-tour { margin-left: auto; }
+  .nav-links {
+    order: 3; width: 100%; margin: 0.2rem -0.8rem 0; padding: 0 0.3rem 0.35rem;
+    overflow-x: auto; scrollbar-width: none; gap: 0;
+  }
+  .nav-links::-webkit-scrollbar { display: none; }
+  .nav-link { white-space: nowrap; min-height: 40px; display: inline-flex; align-items: center; }
+}
+@media (max-width: 520px) {
+  .brand small, .nav-tour-long { display: none; }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -336,20 +350,26 @@ button { font-family: inherit; cursor: pointer; }
 }
 .spectrum-band {
   flex: 1 1 0;
-  min-width: 44px; /* hit target */
+  min-width: 26px; /* hit target; narrow bands still tappable on phones */
+  display: flex;
   position: relative;
   cursor: pointer;
   transition: flex-grow var(--dur) var(--ease-out), filter var(--dur-fast) var(--ease-out);
 }
-.spectrum-band:hover, .spectrum-band:focus-visible { filter: brightness(1.18); flex-grow: 1.6; outline: none; }
+.spectrum-band i { flex: 1 1 0; display: block; min-width: 0; }
+.spectrum-band:hover, .spectrum-band:focus-visible { filter: brightness(1.15); outline: none; }
+.spectrum-band:focus-visible { box-shadow: inset 0 0 0 2px var(--gold); }
 .spectrum-band .bn {
-  position: absolute; bottom: 4px; left: 0; right: 0;
-  text-align: center;
-  font-family: var(--font-mono); font-size: 0.6rem;
-  color: rgb(0 0 0 / 0.7); font-weight: 600;
-  opacity: 0; transition: opacity var(--dur-fast);
+  position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%);
+  white-space: nowrap; padding: 0.1rem 0.35rem; border-radius: 4px;
+  font-family: var(--font-mono); font-size: 0.62rem;
+  background: oklch(0.12 0.01 75 / 0.82); color: var(--ink);
+  opacity: 0; transition: opacity var(--dur-fast); pointer-events: none;
 }
-.spectrum-band:hover .bn { opacity: 1; }
+.spectrum-band .bn b { color: var(--gold); font-weight: 500; }
+.spectrum-band:hover .bn, .spectrum-band:focus-visible .bn { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .spectrum-band { transition: none; } }
+@media (max-width: 520px) { .spectrum-label span + span { display: none; } }
 .spectrum-caption { margin-top: 0.6rem; font-size: 0.78rem; color: var(--ink-dim); }
 
 /* Hero glass row */
@@ -370,6 +390,9 @@ button { font-family: inherit; cursor: pointer; }
 /* -------------------------------------------------------------------------- */
 .section { padding: clamp(3rem, 8vh, 6rem) 0; position: relative; }
 .section-head { margin-bottom: 2rem; max-width: 60ch; }
+.panel-title { font-family: var(--font-ui); font-size: 0.92rem; font-weight: 600; color: var(--ink); letter-spacing: 0; }
+.subsection-title { font-size: clamp(1.3rem, 2.4vw, 1.7rem); margin: 3rem 0 1rem; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
 .section-head .eyebrow { display: block; margin-bottom: 0.7rem; }
 .section-head p { margin-top: 0.8rem; color: var(--ink-muted); font-size: 1.02rem; }
 

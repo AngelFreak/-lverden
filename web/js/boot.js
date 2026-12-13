@@ -74,21 +74,37 @@
   function initSpectrum() {
     var bar = document.getElementById("spectrumBar");
     if (!bar) return;
-    // 12 bands across the SRM range; each filters when clicked
+    // Nine colour bands, each as wide as the number of styles it holds. Inside
+    // a band, every style is one sliver painted with its own typical SRM, so
+    // the strip is the real distribution of beer colour, not a decorative ramp.
     var bands = [
-      { lo: 1, hi: 3, srm: 2, label: "Straw" },
-      { lo: 3, hi: 5, srm: 4, label: "Pale" },
-      { lo: 5, hi: 7, srm: 6, label: "Gold" },
-      { lo: 7, hi: 10, srm: 8, label: "Amber" },
-      { lo: 10, hi: 14, srm: 12, label: "Copper" },
-      { lo: 14, hi: 18, srm: 16, label: "Brown" },
-      { lo: 18, hi: 24, srm: 21, label: "Dark" },
-      { lo: 24, hi: 30, srm: 27, label: "Deep" },
-      { lo: 30, hi: 45, srm: 38, label: "Black" }
+      { lo: 1, hi: 3, label: "Straw" },
+      { lo: 3, hi: 5, label: "Pale" },
+      { lo: 5, hi: 7, label: "Gold" },
+      { lo: 7, hi: 10, label: "Amber" },
+      { lo: 10, hi: 14, label: "Copper" },
+      { lo: 14, hi: 18, label: "Brown" },
+      { lo: 18, hi: 24, label: "Dark" },
+      { lo: 24, hi: 30, label: "Deep" },
+      { lo: 30, hi: 45, label: "Black" }
     ];
-    bar.innerHTML = bands.map(function (b) {
-      return '<div class="spectrum-band" role="button" tabindex="0" data-lo="' + b.lo + '" data-hi="' + b.hi + '" style="background:' + OL.srm(b.srm) + '" aria-label="' + b.label + ' beers, SRM ' + b.lo + ' to ' + b.hi + '">' +
-        '<span class="bn">' + b.label + '</span></div>';
+    var sorted = D.styles.slice().sort(function (a, b) { return OL.mid(a.srm) - OL.mid(b.srm); });
+    bands.forEach(function (b, i) {
+      var last = i === bands.length - 1;
+      b.styles = sorted.filter(function (s) {
+        var m = OL.mid(s.srm);
+        return m >= b.lo && (last ? m <= b.hi : m < b.hi);
+      });
+    });
+    bar.innerHTML = bands.filter(function (b) { return b.styles.length; }).map(function (b) {
+      var slivers = b.styles.map(function (s) {
+        return '<i style="background:' + OL.srm(OL.mid(s.srm)) + '"></i>';
+      }).join("");
+      var n = b.styles.length;
+      return '<div class="spectrum-band" role="button" tabindex="0" data-lo="' + b.lo + '" data-hi="' + b.hi + '"' +
+        ' style="flex-grow:' + n + '"' +
+        ' aria-label="' + b.label + ': ' + n + ' styles, SRM ' + b.lo + ' to ' + b.hi + '. Filter the explorer.">' +
+        slivers + '<span class="bn">' + b.label + ' <b>' + n + '</b></span></div>';
     }).join("");
 
     function activate(el) {
@@ -224,9 +240,8 @@
 
   /* ===================== Hero counts (from data, not hardcoded) ===================== */
   function initHeroCounts() {
-    var countEl = document.getElementById("heroCount");
     var nationsEl = document.getElementById("heroCountries");
-    if (countEl) countEl.textContent = D.styles.length;
+    document.querySelectorAll("[data-style-count]").forEach(function (el) { el.textContent = D.styles.length; });
     if (nationsEl) {
       var nations = new Set(D.styles.map(function (s) { return s.origin.country; }));
       nationsEl.textContent = nations.size;

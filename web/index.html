@@ -43,8 +43,8 @@
         <a class="nav-link" href="#beerpedia">Beerpedia</a>
         <a class="nav-link" href="#journey">My Journey</a>
       </nav>
-      <button class="btn btn-primary btn-sm" data-tour-open="history" style="margin-left:0.4rem">
-        <span aria-hidden="true">✦</span> Guided Tour
+      <button class="btn btn-primary btn-sm nav-tour" data-tour-open="history">
+        <span aria-hidden="true">✦</span><span>Guided<span class="nav-tour-long"> tour</span></span>
       </button>
     </div>
   </header>
@@ -63,17 +63,17 @@
           <button class="btn btn-ghost" data-surprise>🎲 Surprise me</button>
         </div>
         <div class="hero-meta">
-          <span><b id="heroCount">107</b> styles</span>
+          <span><b id="heroCount" data-style-count>109</b> styles</span>
           <span><b>13,000</b> years</span>
-          <span><b id="heroCountries">17</b> brewing nations</span>
+          <span><b id="heroCountries">18</b> brewing nations</span>
           <span>Grounded in <b>BJCP 2021</b></span>
         </div>
 
         <!-- SRM spectrum strip: the signature graphic, built from real data -->
         <div class="spectrum">
-          <div class="spectrum-label"><span>The colour of beer · SRM scale</span><span>Click a shade to filter</span></div>
+          <div class="spectrum-label"><span>The colour of beer · SRM scale</span><span>109 styles, true colour</span></div>
           <div class="spectrum-bar" id="spectrumBar" role="group" aria-label="Filter by beer colour (SRM)"></div>
-          <div class="spectrum-caption">From palest straw lager to opaque imperial stout — every colour here is a real style's true SRM value.</div>
+          <div class="spectrum-caption">One sliver per style at its typical SRM, from palest straw lager to opaque imperial stout. Wider bands hold more styles; click one to filter.</div>
         </div>
 
         <div class="hero-glasses" id="heroGlasses" aria-label="Featured styles"></div>
@@ -84,7 +84,6 @@
     <section class="section" id="explorer">
       <div class="wrap">
         <div class="section-head">
-          <span class="eyebrow">Interactive Explorer</span>
           <h2 class="section-title">Discover, place &amp; collect</h2>
           <p>Search a style, wander the taxonomy tree, or click the map. Select anything and it lights up everywhere — because in beer, everything is connected.</p>
           <div id="selectionIndicator" class="selection-indicator hidden">
@@ -122,7 +121,7 @@
           <!-- Tree -->
           <div class="panel area-tree">
             <div class="panel-head">
-              <span class="eyebrow">🌳 Beer Taxonomy</span>
+              <h3 class="panel-title">Beer taxonomy</h3>
               <span style="margin-left:auto;display:flex;gap:0.4rem">
                 <button class="btn btn-ghost btn-sm" id="treeReset">Reset view</button>
               </span>
@@ -137,7 +136,7 @@
           <!-- Map -->
           <div class="panel area-map">
             <div class="panel-head">
-              <span class="eyebrow">🌍 World of Origin</span>
+              <h3 class="panel-title">Where styles were born</h3>
               <span style="margin-left:auto;display:flex;gap:0.4rem">
                 <button class="btn btn-ghost btn-sm" id="mapReset">Reset view</button>
                 <button class="btn btn-ghost btn-sm" id="mapExpand" aria-expanded="false">Expand</button>
@@ -176,9 +175,8 @@
     <section class="section" id="dig">
       <div class="wrap">
         <div class="section-head">
-          <span class="eyebrow">Deep Data</span>
           <h2 class="section-title">Dig into the numbers</h2>
-          <p>107 styles, every spec measured. Chart them, sort them, compare them side by side. All views respect your active filters.</p>
+          <p><span data-style-count>109</span> styles, every spec measured. Chart them, sort them, compare them side by side. All views respect your active filters.</p>
         </div>
 
         <div class="dig-tabs" id="digTabs">
@@ -217,19 +215,18 @@
     <section class="section" id="beerpedia">
       <div class="wrap">
         <div class="section-head">
-          <span class="eyebrow">Beerpedia</span>
           <h2 class="section-title">The world of beer, in depth</h2>
           <p>Long-form stories on how beer came to be — and a scrollable timeline through 13,000 years of brewing.</p>
         </div>
         <div class="article-grid" id="articleGrid"></div>
 
         <div style="margin-top:2.6rem">
-          <div class="section-head" style="margin-bottom:1rem"><span class="eyebrow">⏳ The Timeline</span></div>
+          <h3 class="subsection-title">Thirteen millennia, one timeline</h3>
           <div class="timeline-scroll" id="timelineScroll"></div>
         </div>
 
         <div style="margin-top:2.6rem">
-          <div class="section-head" style="margin-bottom:1rem"><span class="eyebrow">🗺️ Brewing Cultures</span></div>
+          <h3 class="subsection-title">Brewing cultures</h3>
           <div class="region-grid" id="regionGrid"></div>
         </div>
       </div>
@@ -241,7 +238,6 @@
     <section class="section" id="tours">
       <div class="wrap">
         <div class="section-head">
-          <span class="eyebrow">Guided Walkthroughs</span>
           <h2 class="section-title">Let the atlas take you</h2>
           <p>Cinematic tours that drive the map, tree, and detail for you — the fastest way to understand beer.</p>
         </div>
@@ -255,7 +251,6 @@
     <section class="section" id="journey">
       <div class="wrap">
         <div class="section-head">
-          <span class="eyebrow">My Journey</span>
           <h2 class="section-title">Your beer passport</h2>
           <p>Collect the styles you want to taste. Each becomes a stamp; your passport lives in this browser and travels with you across the map.</p>
         </div>
@@ -272,7 +267,7 @@
     <footer class="footer">
       <div class="wrap">
         <p style="font-family:var(--font-display);font-size:1.4rem;color:var(--ink-muted)">Ølverden</p>
-        <p style="margin-top:0.6rem;max-width:60ch">A luxurious, interactive celebration of beer — self-contained, zero-build, and served from a single Go binary. Style specs follow the <a href="https://www.bjcp.org/" target="_blank" rel="noopener">BJCP 2021</a> guidelines; ratings are curated <a href="https://untappd.com/" target="_blank" rel="noopener">Untappd</a> snapshots, not live data.</p>
+        <p style="margin-top:0.6rem;max-width:60ch">An atlas of beer, served from a single self-contained binary. Style specs follow the <a href="https://www.bjcp.org/" target="_blank" rel="noopener">BJCP 2021</a> guidelines; ratings are curated <a href="https://untappd.com/" target="_blank" rel="noopener">Untappd</a> snapshots, not live data.</p>
         <p style="margin-top:1.2rem;color:var(--ink-dim)">Enjoy responsibly. 🍺</p>
       </div>
     </footer>
