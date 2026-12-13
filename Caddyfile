@@ -33,6 +33,7 @@
 # (ølverden.dk == xn--lverden-p1a.dk)
 xn--lverden-p1a.dk, www.xn--lverden-p1a.dk {
 	import *analytics.inc
+	import *robots.inc
 	import base_headers
 	import app_csp
 
