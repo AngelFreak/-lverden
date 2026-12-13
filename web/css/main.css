@@ -497,3 +497,5 @@ html:lang(da) .hero h1 { font-size: clamp(2.4rem, 5.85vw, 4.9rem); }
   30% { opacity: .9; }
   100% { opacity: 0; transform: translate(1px, -28px); }
 }
+
+.footer .legal{display:flex;gap:14px 28px;flex-wrap:wrap;margin:20px 0 42px}.footer .legal a{padding:6px 0}

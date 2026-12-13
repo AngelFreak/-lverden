@@ -37,7 +37,7 @@ for name in files:
 
 def fingerprint(match):
     name = match[1]
-    if name in ("/_fjord/consent.js", "/manifest.json", "/apple-touch-icon.png"):
+    if name in ("/privacy", "/_fjord/consent.js", "/manifest.json", "/apple-touch-icon.png"):
         return match[0]
     if name not in files:
         raise ValueError(f"Unknown asset: {name}")

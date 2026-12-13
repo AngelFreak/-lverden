@@ -8,9 +8,10 @@
   document.documentElement.lang = lang;
   const toggle = document.getElementById("language");
   if (lang === "en") {
+    document.getElementById("noticeLink").href = "/privacy/en";
     toggle.textContent = "DA";
     toggle.lang = "da";
-    toggle.setAttribute("aria-label", "Skift til dansk");
+    toggle.setAttribute("aria-label", "DA · Skift til dansk");
   }
   toggle.addEventListener("click", function () {
     const next = lang === "en" ? "da" : "en";
@@ -125,6 +126,7 @@
     "Collect the styles you want to taste. Each becomes a stamp; your passport lives in this browser and travels with you across the map.": "Saml øltyper, du vil smage eller allerede har smagt. Hver øltype giver et stempel i dit pas og en nål på kortet. Passet gemmes i denne browser.",
     "Copy as list": "Kopiér liste",
     "Clear all": "Ryd alle",
+    "Privacy notice": "Privatlivspolitik",
     "Enjoy responsibly. 🍺": "Nyd øl med omtanke. 🍺",
     "Ølverden home": "Ølverden, forside",
     "Primary": "Hovedmenu",
