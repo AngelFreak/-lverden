@@ -61,7 +61,10 @@ def main(base):
             check(not third, f"no third-party hosts besides map tiles (saw {third})")
             check(not errors, f"no console errors or CSP violations (saw {errors[:3]})")
             check(page.evaluate("typeof d3 === 'object' && typeof L === 'object'"), "D3 and Leaflet loaded")
-            fonts = page.evaluate("document.fonts.check('1em \"Young Serif\"') && document.fonts.check('1em \"Schibsted Grotesk\"')")
+            # fonts.check() is true when no @font-face matches at all, so look for real loaded faces.
+            fonts = page.evaluate("""async () => { await document.fonts.ready;
+                const loaded = n => [...document.fonts].some(f => f.family.replace(/"/g, '') === n && f.status === 'loaded');
+                return loaded('Young Serif') && loaded('Schibsted Grotesk'); }""")
             check(fonts, "display and UI fonts loaded")
             overflow = page.evaluate("document.documentElement.scrollWidth - innerWidth")
             check(overflow <= 0, f"no horizontal overflow (overflow {overflow}px)")
@@ -82,8 +85,12 @@ def main(base):
             if w == 1440:
                 # The map starts lazily; it must exist once scrolled near.
                 page.evaluate("document.getElementById('map').scrollIntoView({block:'center'})")
-                page.wait_for_selector('#map.leaflet-container .leaflet-tile-loaded', state='attached', timeout=8000)
-                check(True, "map initializes when scrolled into view")
+                try:  # wait for Leaflet itself, not tiles: tiles need the network
+                    page.wait_for_selector('#map.leaflet-container', state='attached', timeout=8000)
+                    started = True
+                except Exception:
+                    started = False
+                check(started, "map initializes when scrolled into view")
                 page.evaluate("scrollTo(0,0)")
 
                 # Selection sync: search -> pick -> detail + chart + tree reflect it.
@@ -116,6 +123,19 @@ def main(base):
                 page.click('#scatterMode [data-mode="family"]')
                 boxes = page.evaluate("document.querySelectorAll('#scatterSvg rect.range-box').length")
                 check(boxes == n, f"family view draws every style's range box ({boxes}/{n})")
+                page.click('.dig-tab[data-dig="timeline"]')
+                page.focus('#yearSvg circle[tabindex] >> nth=3')
+                page.keyboard.press("Enter")
+                page.wait_for_timeout(300)
+                kept = page.evaluate("document.activeElement.closest('#yearSvg') !== null && document.activeElement.__data__.id === OL.state.selectedId")
+                check(kept, "keyboard focus stays on the selected mark after re-render")
+                bands = page.evaluate("""() => [...document.querySelectorAll('#spectrumBar .spectrum-band')].map(b => {
+                    const badge = +b.querySelector('.bn b').textContent;
+                    const lo = +b.dataset.lo, hi = +b.dataset.hi, last = !b.nextElementSibling;
+                    const n = OL.data.styles.filter(s => { const m = OL.mid(s.srm); return m >= lo && (last ? m <= hi : m <= hi - 0.01); }).length;
+                    return badge === n; })""")
+                check(all(bands), f"each SRM band's badge equals what its filter returns ({bands})")
+                page.click('.dig-tab[data-dig="scatter"]')
                 page.focus('#scatterSvg rect.range-box >> nth=5')  # boxes overlap, so use the keyboard path
                 page.keyboard.press("Enter")
                 page.wait_for_timeout(300)

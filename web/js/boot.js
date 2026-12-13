@@ -109,7 +109,9 @@
 
     function activate(el) {
       var lo = parseFloat(el.dataset.lo), hi = parseFloat(el.dataset.hi);
-      OL.setFilter("srm", [lo, hi]);
+      // Bands are half-open [lo, hi) like their counts, except the last; the
+      // inclusive filter gets a hair under hi so the toast matches the badge.
+      OL.setFilter("srm", [lo, el.nextElementSibling ? hi - 0.01 : hi]);
       // sync the range slider UI
       OL.emit("srm-external", [lo, hi]);
       document.getElementById("explorer").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });

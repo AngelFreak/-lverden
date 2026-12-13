@@ -23,6 +23,7 @@
   });
 
   function renderCurrent() {
+    tipHide(); // a re-render removes the hovered/focused mark before it can blur
     if (currentDig === "scatter") renderScatter();
     else if (currentDig === "countries") renderCountries();
     else if (currentDig === "timeline") renderYears();
@@ -96,6 +97,7 @@
     var b = e.target.closest("[data-mode]");
     if (!b) return;
     scatterMode = b.dataset.mode;
+    tipHide();
     modeBar.querySelectorAll("[data-mode]").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
     renderScatter();
   });
@@ -192,8 +194,12 @@
     fams.forEach(function (f, i) {
       var g = svg.append("g").attr("transform", "translate(" + ((i % cols) * (pw + gap) + m.l) + "," + (Math.floor(i / cols) * (ph + gap) + m.t) + ")");
       var mine = D.styles.filter(function (s) { return s.family === f.key; });
+      var shown = mine.filter(function (s) { return activeIds.has(s.id); }).length;
       g.append("text").attr("class", "panel-label").attr("x", 0).attr("y", -12)
-        .text(f.name).append("tspan").attr("class", "panel-count").text("  " + mine.length);
+        .text(f.name).append("tspan").attr("class", "panel-count")
+        .text("  " + (shown === mine.length ? mine.length : shown + " of " + mine.length));
+      function strokeOpacity(d) { return activeIds.has(d.id) ? (d.id === OL.state.selectedId ? 1 : 0.5) : 0.12; }
+      function fillOpacity(d) { return activeIds.has(d.id) ? 0.16 : 0.04; }
       axes(g, x, y, iw, ih, 4, false);
       // Context: every other style as a faint grey point.
       g.append("g").selectAll("circle").data(D.styles.filter(function (s) { return s.family !== f.key; })).join("circle")
@@ -202,15 +208,15 @@
       var boxes = g.append("g").selectAll("rect").data(mine).join("rect").attr("class", "range-box");
       rangeRect(boxes, x, y)
         .attr("fill", function (d) { return OL.srm(OL.mid(d.srm)); })
-        .attr("fill-opacity", function (d) { return activeIds.has(d.id) ? 0.16 : 0.04; })
+        .attr("fill-opacity", fillOpacity)
         .attr("stroke", function (d) { return d.id === OL.state.selectedId ? "var(--gold)" : keyline(OL.mid(d.srm)); })
-        .attr("stroke-opacity", function (d) { return activeIds.has(d.id) ? (d.id === OL.state.selectedId ? 1 : 0.5) : 0.12; })
+        .attr("stroke-opacity", strokeOpacity)
         .attr("stroke-width", function (d) { return d.id === OL.state.selectedId ? 2 : 1; })
         .attr("tabindex", function (d) { return activeIds.has(d.id) ? 0 : null; })
         .attr("role", function (d) { return activeIds.has(d.id) ? "button" : null; })
         .attr("aria-label", function (d) { return d.name + ": " + OL.fmtRange(d.abv, "% ABV", 1) + ", " + OL.fmtRange(d.ibu, " IBU", 0) + ". Select to view."; });
       bindStyleMarks(boxes, function (d, on, el) {
-        d3.select(el).raise().attr("fill-opacity", on ? 0.45 : (activeIds.has(d.id) ? 0.16 : 0.04)).attr("stroke-opacity", on ? 1 : 0.5);
+        d3.select(el).raise().attr("fill-opacity", on ? 0.45 : fillOpacity(d)).attr("stroke-opacity", on ? 1 : strokeOpacity(d));
       });
       g.append("g").attr("pointer-events", "none").selectAll("circle").data(mine).join("circle")
         .attr("cx", function (d) { return x(OL.mid(d.abv)); }).attr("cy", function (d) { return y(OL.mid(d.ibu)); })
@@ -485,7 +491,19 @@
 
   // Re-render on filters/selection
   OL.on("filters", function () { renderCurrent(); });
-  OL.on("select", function () { if (currentDig !== "table") renderCurrent(); });
+  // Re-rendering replaces every mark, so carry keyboard focus over to the
+  // new mark for the same style instead of dropping it to <body>.
+  OL.on("select", function () {
+    if (currentDig === "table") return;
+    var el = document.activeElement;
+    var id = el && el.closest && el.closest("#dig") && el.__data__ && el.__data__.id;
+    renderCurrent();
+    if (!id) return;
+    var marks = document.querySelectorAll("#dig-" + currentDig + " [tabindex]");
+    for (var i = 0; i < marks.length; i++) {
+      if (marks[i].__data__ && marks[i].__data__.id === id) { marks[i].focus(); break; }
+    }
+  });
 
   window.OLDataDig = { init: function () { renderScatter(); } };
 })();

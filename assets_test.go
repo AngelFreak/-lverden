@@ -180,3 +180,12 @@ func TestRealSiteBuildsAndEveryLocalReferenceResolves(t *testing.T) {
 		}
 	}
 }
+
+func TestGzipRefusedWithAnyZeroQuality(t *testing.T) {
+	s := newTestServer(t)
+	for _, ae := range []string{"gzip;q=0", "gzip; q=0.0", "gzip;q=0.000, br"} {
+		if got := get(s, "/js/app.js", map[string]string{"Accept-Encoding": ae}).Header().Get("Content-Encoding"); got != "" {
+			t.Errorf("Accept-Encoding %q: got Content-Encoding %q, want identity", ae, got)
+		}
+	}
+}
