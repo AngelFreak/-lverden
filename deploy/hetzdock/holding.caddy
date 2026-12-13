@@ -1,0 +1,35 @@
+www.xn--lverden-p1a.dk {
+	redir https://xn--lverden-p1a.dk{uri} permanent
+}
+
+xn--lverden-p1a.dk {
+	header {
+		Content-Type "text/html; charset=utf-8"
+		Cache-Control "no-store"
+		X-Robots-Tag "noindex"
+		Retry-After "3600"
+	}
+	respond 503 {
+		body <<HTML
+		<!doctype html>
+		<html lang="da">
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>Ølverden åbner snart</title>
+		<style>
+		body {margin:0;display:grid;place-items:center;min-height:100svh;background:#faf3e2;color:#193e31;text-align:center}
+		h1 {margin:.2em 0;font: bold clamp(3rem,12vw,8rem)/1 Georgia,serif;letter-spacing:-.06em}
+		p {font:1.15rem/1.5 system-ui}
+		svg {width:52px;color:#bf6a18}
+		</style>
+		<main>
+		<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+		<circle cx="24" cy="24" r="21"/><ellipse cx="24" cy="24" rx="10" ry="21"/><path d="M3 24h42M7 12q17 8 34 0M7 36q17-8 34 0"/>
+		</svg>
+		<h1>Ølverden</h1>
+		<p>Vi åbner snart.</p>
+		</main>
+		</html>
+		HTML
+	}
+}
