@@ -1015,3 +1015,26 @@ table.data-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
   .flight-paddle svg { transition: none; }
   .flight:hover .flight-paddle svg { transform: none; }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Deep Data charts                                                           */
+/* -------------------------------------------------------------------------- */
+.chart-modes { display: inline-flex; gap: 2px; padding: 2px; margin-bottom: 0.9rem; border: 1px solid var(--border); border-radius: 999px; }
+.chart-modes button {
+  all: unset; cursor: pointer; padding: 0.35rem 0.85rem; border-radius: 999px; min-height: 28px;
+  font-size: 0.8rem; color: var(--ink-muted); transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.chart-modes button:hover { color: var(--ink); }
+.chart-modes button[aria-pressed="true"] { background: var(--surface-raised); color: var(--gold); }
+.chart-modes button:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.chart-svg .axis-title, .chart-svg .range-label { font-size: 11px; fill: var(--ink-dim); font-family: var(--font-mono); }
+.chart-svg .range-label { fill: var(--gold); }
+.chart-svg .panel-label { font-family: var(--font-display); font-size: 14px; fill: var(--ink); }
+.chart-svg .panel-count, .chart-svg .unit-count { font-family: var(--font-mono); font-size: 11px; fill: var(--ink-dim); }
+.chart-svg .lane-label, .chart-svg .unit-label { font-size: 12.5px; fill: var(--ink-muted); }
+.chart-svg .unit-label { cursor: pointer; }
+.chart-svg .unit-label:hover, .chart-svg .unit-label:focus-visible { fill: var(--gold); outline: none; }
+.chart-svg .unit, .chart-svg .range-box { cursor: pointer; }
+.chart-svg .unit:hover { stroke: var(--gold); stroke-width: 2px; }
+.range-box:focus-visible { outline: none; stroke: var(--gold); stroke-width: 2px; stroke-opacity: 1; }
+.chart-caption em { font-style: normal; color: var(--ink); }

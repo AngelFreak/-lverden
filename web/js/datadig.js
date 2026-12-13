@@ -63,172 +63,270 @@
     } else if (!show && el) { el.remove(); }
   }
 
+  /* --------------------------- shared --------------------------- */
+  // SRM is the data, so the fill is never lightened. Instead every mark gets a
+  // keyline that contrasts with it: a light ring on dark beers (which would
+  // otherwise vanish into the charcoal surface), a dark ring on pale ones.
+  function keyline(srm) { return srm > 16 ? "oklch(0.80 0.03 80 / 0.7)" : "oklch(0.12 0.01 75 / 0.85)"; }
+  function styleTip(d) {
+    return '<div class="tt-name">' + d.name + '</div><div class="tt-meta">' +
+      OL.fmtRange(d.abv, "%", 1) + ' · ' + OL.fmtRange(d.ibu, " IBU", 0) + ' · SRM ' + OL.fmtRange(d.srm, "", 0) +
+      '<br>' + d.origin.flag + ' ' + d.origin.place + ', ' + fmtYear(d.origin.year) + '</div>';
+  }
+  // Wire hover/focus tooltip, click + Enter/Space to select, on any style mark.
+  function bindStyleMarks(sel, onHover) {
+    sel.style("cursor", "pointer")
+      .on("mouseenter", function (event, d) { tipShow(styleTip(d), event); if (onHover) onHover(d, true, this); })
+      .on("mousemove", function (event) { tipShow(tooltip.innerHTML, event); })
+      .on("mouseleave", function (event, d) { tipHide(); if (onHover) onHover(d, false, this); })
+      .on("focus", function (event, d) { tipShowAtEl(this, styleTip(d)); if (onHover) onHover(d, true, this); })
+      .on("blur", function (event, d) { tipHide(); if (onHover) onHover(d, false, this); })
+      .on("click", function (event, d) { OL.selectStyle(d.id, "chart"); })
+      .on("keydown", function (event, d) { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); OL.selectStyle(d.id, "chart"); } });
+  }
+  function frameWidth(svg) { return svg.node().getBoundingClientRect().width || 700; }
+
   /* -------------------------- scatter --------------------------- */
+  // Two readings of the same numbers. "All styles": midpoints, with the full
+  // BJCP range box drawn for the hovered or selected style. "By family": small
+  // multiples of range boxes, every other style in grey for context.
+  var scatterMode = "all";
+  var modeBar = document.getElementById("scatterMode");
+  if (modeBar) modeBar.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-mode]");
+    if (!b) return;
+    scatterMode = b.dataset.mode;
+    modeBar.querySelectorAll("[data-mode]").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+    renderScatter();
+  });
+  var ABV_MAX = 14, IBU_MAX = 120;
+  D.styles.forEach(function (s) { ABV_MAX = Math.max(ABV_MAX, s.abv[1]); IBU_MAX = Math.max(IBU_MAX, s.ibu[1]); });
+
+  function axes(g, x, y, iw, ih, ticks, labels) {
+    g.append("g").attr("class", "chart-axis").attr("transform", "translate(0," + ih + ")")
+      .call(d3.axisBottom(x).ticks(ticks).tickSize(-ih).tickFormat(function (d) { return d + "%"; }))
+      .call(function (a) { a.select(".domain").remove(); a.selectAll(".tick line").attr("stroke-opacity", 0.35); });
+    g.append("g").attr("class", "chart-axis")
+      .call(d3.axisLeft(y).ticks(Math.max(3, ticks - 2)).tickSize(-iw))
+      .call(function (a) { a.select(".domain").remove(); a.selectAll(".tick line").attr("stroke-opacity", 0.35); });
+    if (!labels) return;
+    g.append("text").attr("x", iw).attr("y", ih + 34).attr("text-anchor", "end").attr("class", "axis-title").text("Alcohol (ABV %) →");
+    g.append("text").attr("x", 0).attr("y", -10).attr("class", "axis-title").text("↑ Bitterness (IBU)");
+  }
+
+  function rangeRect(sel, x, y) {
+    return sel.attr("x", function (d) { return x(d.abv[0]); })
+      .attr("y", function (d) { return y(d.ibu[1]); })
+      .attr("width", function (d) { return Math.max(2, x(d.abv[1]) - x(d.abv[0])); })
+      .attr("height", function (d) { return Math.max(2, y(d.ibu[0]) - y(d.ibu[1])); })
+      .attr("rx", 3);
+  }
+
   function renderScatter() {
     if (!hasD3) return;
     chartEmpty("scatterSvg", activeStyles().length === 0);
     var svg = d3.select("#scatterSvg");
     svg.selectAll("*").remove();
-    var box = svg.node().getBoundingClientRect();
-    var W = box.width || 700, H = 460;
-    var m = { t: 20, r: 20, b: 48, l: 52 };
+    if (scatterMode === "family") return renderFamilies(svg);
+    var W = frameWidth(svg), H = 460;
+    var m = { t: 28, r: 26, b: 44, l: 40 };
     var iw = W - m.l - m.r, ih = H - m.t - m.b;
-    svg.attr("viewBox", [0, 0, W, H]);
+    svg.attr("viewBox", [0, 0, W, H]).style("height", H + "px");
     var g = svg.append("g").attr("transform", "translate(" + m.l + "," + m.t + ")");
+    var x = d3.scaleLinear().domain([0, ABV_MAX]).range([0, iw]).nice();
+    var y = d3.scaleLinear().domain([0, IBU_MAX]).range([ih, 0]).nice();
+    axes(g, x, y, iw, ih, 7, true);
 
-    var x = d3.scaleLinear().domain([0, 13]).range([0, iw]).nice();
-    var y = d3.scaleLinear().domain([0, 115]).range([ih, 0]).nice();
+    var activeIds = new Set(activeStyles().map(function (s) { return s.id; }));
+    var focusLayer = g.append("g").attr("pointer-events", "none");
+    function showRange(d) {
+      focusLayer.selectAll("*").remove();
+      if (!d) return;
+      var srm = OL.mid(d.srm);
+      rangeRect(focusLayer.append("rect").datum(d), x, y)
+        .attr("fill", OL.srm(srm)).attr("fill-opacity", 0.2)
+        .attr("stroke", "var(--gold)").attr("stroke-width", 1).attr("stroke-dasharray", "4 3");
+      focusLayer.append("text").attr("class", "range-label")
+        .attr("x", x(d.abv[1]) + 6).attr("y", y(d.ibu[1]) + 12)
+        .attr("text-anchor", x(d.abv[1]) > iw - 160 ? "end" : "start")
+        .attr("dx", x(d.abv[1]) > iw - 160 ? -(x(d.abv[1]) - x(d.abv[0])) - 12 : 0)
+        .text(d.name + " · range");
+    }
+    var selected = OL.state.selectedId && OL.byId[OL.state.selectedId];
+    showRange(selected);
 
-    // axes
-    g.append("g").attr("class", "chart-axis").attr("transform", "translate(0," + ih + ")").call(d3.axisBottom(x).ticks(7).tickFormat(function (d) { return d + "%"; }));
-    g.append("g").attr("class", "chart-axis").call(d3.axisLeft(y).ticks(6));
-    g.append("text").attr("x", iw / 2).attr("y", ih + 40).attr("text-anchor", "middle").style("fill", "var(--ink-dim)").style("font-size", "12px").text("Alcohol (ABV %)");
-    g.append("text").attr("transform", "rotate(-90)").attr("x", -ih / 2).attr("y", -38).attr("text-anchor", "middle").style("fill", "var(--ink-dim)").style("font-size", "12px").text("Bitterness (IBU)");
-
-    var active = activeStyles();
-    var activeIds = new Set(active.map(function (s) { return s.id; }));
-
-    g.selectAll("circle")
-      .data(D.styles)
-      .join("circle")
+    // Draw dark styles last so they sit on top of the dense pale cluster.
+    var order = D.styles.slice().sort(function (a, b) { return OL.mid(a.srm) - OL.mid(b.srm); });
+    var dots = g.append("g").selectAll("circle").data(order).join("circle")
       .attr("class", "chart-dot")
       .attr("cx", function (d) { return x(OL.mid(d.abv)); })
       .attr("cy", function (d) { return y(OL.mid(d.ibu)); })
-      .attr("r", function (d) { return d.id === OL.state.selectedId ? 8 : 5; })
+      .attr("r", function (d) { return d.id === OL.state.selectedId ? 7.5 : 5; })
       .attr("fill", function (d) { return OL.srm(OL.mid(d.srm)); })
-      .attr("stroke", function (d) { return d.id === OL.state.selectedId ? "var(--gold)" : "oklch(0.35 0.02 75)"; })
-      .attr("stroke-width", function (d) { return d.id === OL.state.selectedId ? 2 : 0.6; })
-      .attr("opacity", function (d) { return activeIds.has(d.id) ? 0.92 : 0.12; })
-      .style("cursor", "pointer")
-      // Only matching dots are focusable, to keep tab order sane on a dense chart.
+      .attr("stroke", function (d) { return d.id === OL.state.selectedId ? "var(--gold)" : keyline(OL.mid(d.srm)); })
+      .attr("stroke-width", function (d) { return d.id === OL.state.selectedId ? 2.5 : 1; })
+      .attr("opacity", function (d) { return activeIds.has(d.id) ? 1 : 0.12; })
       .attr("tabindex", function (d) { return activeIds.has(d.id) ? 0 : null; })
       .attr("role", function (d) { return activeIds.has(d.id) ? "button" : null; })
-      .attr("aria-label", function (d) {
-        return d.name + ", " + OL.fmtRange(d.abv, "% ABV", 1) + ", " + OL.fmtRange(d.ibu, " IBU", 0) + ". Select to view.";
-      })
-      .on("mouseenter", function (event, d) {
-        tipShow('<div class="tt-name">' + d.name + '</div><div class="tt-meta">' + OL.fmtRange(d.abv, "%", 1) + ' · ' + OL.fmtRange(d.ibu, " IBU", 0) + ' · SRM ' + OL.fmtRange(d.srm, "", 0) + '</div>', event);
-        d3.select(this).attr("r", 8);
-      })
-      .on("mousemove", function (event) { tipShow(tooltip.innerHTML, event); })
-      .on("mouseleave", function (event, d) { tipHide(); d3.select(this).attr("r", d.id === OL.state.selectedId ? 8 : 5); })
-      .on("focus", function (event, d) { tipShowAtEl(this, '<div class="tt-name">' + d.name + '</div><div class="tt-meta">' + OL.fmtRange(d.abv, "%", 1) + ' · ' + OL.fmtRange(d.ibu, " IBU", 0) + '</div>'); d3.select(this).attr("r", 8); })
-      .on("blur", function (event, d) { tipHide(); d3.select(this).attr("r", d.id === OL.state.selectedId ? 8 : 5); })
-      .on("click", function (event, d) { OL.selectStyle(d.id, "chart"); })
-      .on("keydown", function (event, d) { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); OL.selectStyle(d.id, "chart"); } });
+      .attr("aria-label", function (d) { return d.name + ", " + OL.fmtRange(d.abv, "% ABV", 1) + ", " + OL.fmtRange(d.ibu, " IBU", 0) + ". Select to view."; });
+    bindStyleMarks(dots, function (d, on, el) {
+      d3.select(el).attr("r", on || d.id === OL.state.selectedId ? 7.5 : 5);
+      showRange(on ? d : selected);
+    });
+    if (selected) dots.filter(function (d) { return d.id === selected.id; }).raise();
+  }
+
+  function renderFamilies(svg) {
+    var W = frameWidth(svg);
+    var cols = W > 980 ? 4 : W > 560 ? 2 : 1;
+    var gap = 22, pw = (W - gap * (cols - 1)) / cols, ph = cols === 1 ? 230 : 210;
+    var m = { t: 30, r: 8, b: 26, l: 30 };
+    var fams = D.families;
+    var rows = Math.ceil(fams.length / cols), H = rows * (ph + gap);
+    svg.attr("viewBox", [0, 0, W, H]).style("height", H + "px");
+    var iw = pw - m.l - m.r, ih = ph - m.t - m.b;
+    var x = d3.scaleLinear().domain([0, ABV_MAX]).range([0, iw]).nice();
+    var y = d3.scaleLinear().domain([0, IBU_MAX]).range([ih, 0]).nice();
+    var activeIds = new Set(activeStyles().map(function (s) { return s.id; }));
+
+    fams.forEach(function (f, i) {
+      var g = svg.append("g").attr("transform", "translate(" + ((i % cols) * (pw + gap) + m.l) + "," + (Math.floor(i / cols) * (ph + gap) + m.t) + ")");
+      var mine = D.styles.filter(function (s) { return s.family === f.key; });
+      g.append("text").attr("class", "panel-label").attr("x", 0).attr("y", -12)
+        .text(f.name).append("tspan").attr("class", "panel-count").text("  " + mine.length);
+      axes(g, x, y, iw, ih, 4, false);
+      // Context: every other style as a faint grey point.
+      g.append("g").selectAll("circle").data(D.styles.filter(function (s) { return s.family !== f.key; })).join("circle")
+        .attr("cx", function (d) { return x(OL.mid(d.abv)); }).attr("cy", function (d) { return y(OL.mid(d.ibu)); })
+        .attr("r", 1.6).attr("fill", "var(--ink-dim)").attr("opacity", 0.28).attr("pointer-events", "none");
+      var boxes = g.append("g").selectAll("rect").data(mine).join("rect").attr("class", "range-box");
+      rangeRect(boxes, x, y)
+        .attr("fill", function (d) { return OL.srm(OL.mid(d.srm)); })
+        .attr("fill-opacity", function (d) { return activeIds.has(d.id) ? 0.16 : 0.04; })
+        .attr("stroke", function (d) { return d.id === OL.state.selectedId ? "var(--gold)" : keyline(OL.mid(d.srm)); })
+        .attr("stroke-opacity", function (d) { return activeIds.has(d.id) ? (d.id === OL.state.selectedId ? 1 : 0.5) : 0.12; })
+        .attr("stroke-width", function (d) { return d.id === OL.state.selectedId ? 2 : 1; })
+        .attr("tabindex", function (d) { return activeIds.has(d.id) ? 0 : null; })
+        .attr("role", function (d) { return activeIds.has(d.id) ? "button" : null; })
+        .attr("aria-label", function (d) { return d.name + ": " + OL.fmtRange(d.abv, "% ABV", 1) + ", " + OL.fmtRange(d.ibu, " IBU", 0) + ". Select to view."; });
+      bindStyleMarks(boxes, function (d, on, el) {
+        d3.select(el).raise().attr("fill-opacity", on ? 0.45 : (activeIds.has(d.id) ? 0.16 : 0.04)).attr("stroke-opacity", on ? 1 : 0.5);
+      });
+      g.append("g").attr("pointer-events", "none").selectAll("circle").data(mine).join("circle")
+        .attr("cx", function (d) { return x(OL.mid(d.abv)); }).attr("cy", function (d) { return y(OL.mid(d.ibu)); })
+        .attr("r", 2.8).attr("fill", function (d) { return OL.srm(OL.mid(d.srm)); })
+        .attr("stroke", function (d) { return keyline(OL.mid(d.srm)); }).attr("stroke-width", 0.8)
+        .attr("opacity", function (d) { return activeIds.has(d.id) ? 1 : 0.15; });
+    });
   }
 
   /* ------------------------- countries -------------------------- */
+  // A unit chart: every swatch is one style in its own colour, so a row shows
+  // both how many styles a nation gave the world and what they look like.
   function renderCountries() {
     if (!hasD3) return;
     var svg = d3.select("#countriesSvg");
     svg.selectAll("*").remove();
     var active = activeStyles();
     chartEmpty("countriesSvg", active.length === 0);
-    var counts = {};
-    active.forEach(function (s) { counts[s.origin.country] = (counts[s.origin.country] || 0) + 1; });
-    var flags = {};
-    D.styles.forEach(function (s) { flags[s.origin.country] = s.origin.flag; });
-    var data = Object.keys(counts).map(function (c) { return { country: c, count: counts[c], flag: flags[c] }; })
-      .sort(function (a, b) { return b.count - a.count; });
+    var byC = {};
+    active.forEach(function (s) { (byC[s.origin.country] = byC[s.origin.country] || []).push(s); });
+    var data = Object.keys(byC).map(function (c) {
+      return { country: c, flag: byC[c][0].origin.flag, styles: byC[c].sort(function (a, b) { return OL.mid(a.srm) - OL.mid(b.srm); }) };
+    }).sort(function (a, b) { return b.styles.length - a.styles.length || a.country.localeCompare(b.country); });
 
-    var box = svg.node().getBoundingClientRect();
-    var W = box.width || 700, H = Math.max(300, data.length * 30 + 40);
-    var m = { t: 10, r: 40, b: 20, l: 150 };
-    var iw = W - m.l - m.r, ih = H - m.t - m.b;
+    var W = frameWidth(svg), labelW = W < 560 ? 116 : 170, cell = 16, pad = 3, rowH = 26;
+    var perRow = Math.max(4, Math.floor((W - labelW - 40) / (cell + pad)));
+    var rowsOf = function (d) { return Math.ceil(d.styles.length / perRow); };
+    var y = 6, layout = data.map(function (d) { var r = { d: d, y: y }; y += rowsOf(d) * (cell + pad) + (rowH - cell); return r; });
+    var H = Math.max(120, y + 6);
     svg.attr("viewBox", [0, 0, W, H]).style("height", H + "px");
-    var g = svg.append("g").attr("transform", "translate(" + m.l + "," + m.t + ")");
-
-    var x = d3.scaleLinear().domain([0, d3.max(data, function (d) { return d.count; }) || 1]).range([0, iw]);
-    var y = d3.scaleBand().domain(data.map(function (d) { return d.country; })).range([0, ih]).padding(0.28);
-
-    g.append("g").attr("class", "chart-axis").call(d3.axisLeft(y).tickFormat(function (c) {
-      var d = data.find(function (x) { return x.country === c; });
-      return d.flag + " " + c;
-    }));
 
     function toggleCountry(d) {
       OL.setFilter("country", OL.state.filters.country === d.country ? "" : d.country);
-      window.toast("Filtered to " + d.flag + " " + d.country, "🗺️");
+      window.toast(OL.state.filters.country ? "Filtered to " + d.flag + " " + d.country : "Showing every nation", "🗺️");
     }
-    g.selectAll("rect").data(data).join("rect")
-      .attr("class", "chart-bar")
-      .attr("y", function (d) { return y(d.country); })
-      .attr("height", y.bandwidth())
-      .attr("x", 0)
-      .attr("width", function (d) { return x(d.count); })
-      .attr("rx", 4)
-      .attr("fill", "var(--amber)")
-      .attr("opacity", 0.85)
-      .style("cursor", "pointer")
-      .attr("tabindex", 0)
-      .attr("role", "button")
-      .attr("aria-label", function (d) { return d.count + " " + d.country + " styles. Activate to filter the explorer to this country."; })
-      .on("mouseenter", function () { d3.select(this).attr("opacity", 1); })
-      .on("mouseleave", function () { d3.select(this).attr("opacity", 0.85); })
-      .on("focus", function () { d3.select(this).attr("opacity", 1); })
-      .on("blur", function () { d3.select(this).attr("opacity", 0.85); })
-      .on("click", function (event, d) { toggleCountry(d); })
-      .on("keydown", function (event, d) { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggleCountry(d); } });
-
-    g.selectAll("text.val").data(data).join("text").attr("class", "val")
-      .attr("x", function (d) { return x(d.count) + 6; })
-      .attr("y", function (d) { return y(d.country) + y.bandwidth() / 2 + 4; })
-      .style("fill", "var(--gold)").style("font-family", "var(--font-mono)").style("font-size", "12px")
-      .text(function (d) { return d.count; });
+    var row = svg.selectAll("g.unit-row").data(layout).join("g").attr("class", "unit-row")
+      .attr("transform", function (r) { return "translate(0," + r.y + ")"; });
+    row.append("text").attr("class", "unit-label").attr("x", labelW - 12).attr("y", cell - 3).attr("text-anchor", "end")
+      .attr("tabindex", 0).attr("role", "button")
+      .attr("aria-label", function (r) { return r.d.country + ", " + r.d.styles.length + " styles. Activate to filter the explorer to this country."; })
+      .text(function (r) { return r.d.flag + " " + r.d.country; })
+      .on("click", function (e, r) { toggleCountry(r.d); })
+      .on("keydown", function (e, r) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleCountry(r.d); } });
+    row.append("text").attr("class", "unit-count")
+      .attr("x", function (r) { return labelW + Math.min(r.d.styles.length, perRow) * (cell + pad) + 4; })
+      .attr("y", cell - 3).text(function (r) { return r.d.styles.length; });
+    var units = row.selectAll("rect").data(function (r) { return r.d.styles; }).join("rect")
+      .attr("class", "unit")
+      .attr("x", function (d, i) { return labelW + (i % perRow) * (cell + pad); })
+      .attr("y", function (d, i) { return Math.floor(i / perRow) * (cell + pad); })
+      .attr("width", cell).attr("height", cell).attr("rx", 3)
+      .attr("fill", function (d) { return OL.srm(OL.mid(d.srm)); })
+      .attr("stroke", function (d) { return d.id === OL.state.selectedId ? "var(--gold)" : keyline(OL.mid(d.srm)); })
+      .attr("stroke-width", function (d) { return d.id === OL.state.selectedId ? 2.5 : 1; })
+      .attr("aria-hidden", "true");
+    bindStyleMarks(units);
   }
 
   /* -------------------------- years ----------------------------- */
+  // One dot per style, one lane per family, on a plain linear axis: every style
+  // in the atlas originates between the 1370s and today, so no axis break is
+  // needed. (The 13,000-year story lives in the Beerpedia timeline.)
   function renderYears() {
     if (!hasD3) return;
     var svg = d3.select("#yearSvg");
     svg.selectAll("*").remove();
     var active = activeStyles();
     chartEmpty("yearSvg", active.length === 0);
-    // bucket by era
-    var buckets = [
-      { label: "Ancient", lo: -12000, hi: 999 },
-      { label: "1000s", lo: 1000, hi: 1499 },
-      { label: "1500s", lo: 1500, hi: 1699 },
-      { label: "1700s", lo: 1700, hi: 1799 },
-      { label: "1800s", lo: 1800, hi: 1899 },
-      { label: "1900–79", lo: 1900, hi: 1979 },
-      { label: "1980s", lo: 1980, hi: 1989 },
-      { label: "1990s", lo: 1990, hi: 1999 },
-      { label: "2000s", lo: 2000, hi: 2009 },
-      { label: "2010s+", lo: 2010, hi: 3000 }
-    ];
-    buckets.forEach(function (b) { b.count = active.filter(function (s) { return s.origin.year >= b.lo && s.origin.year <= b.hi; }).length; });
-
-    var box = svg.node().getBoundingClientRect();
-    var W = box.width || 700, H = 420;
-    var m = { t: 20, r: 20, b: 60, l: 40 };
-    var iw = W - m.l - m.r, ih = H - m.t - m.b;
-    svg.attr("viewBox", [0, 0, W, H]);
+    var activeIds = new Set(active.map(function (s) { return s.id; }));
+    var W = frameWidth(svg), narrow = W < 640;
+    var m = { t: 26, r: 14, b: 30, l: narrow ? 92 : 150 };
+    var laneH = narrow ? 58 : 46, R = narrow ? 4 : 5, fams = D.families, H = m.t + m.b + fams.length * laneH;
+    svg.attr("viewBox", [0, 0, W, H]).style("height", H + "px");
+    var iw = W - m.l - m.r;
     var g = svg.append("g").attr("transform", "translate(" + m.l + "," + m.t + ")");
+    var years = D.styles.map(function (s) { return s.origin.year; });
+    var x = d3.scaleLinear().domain([Math.floor(d3.min(years) / 50) * 50, 2025]).range([0, iw]);
+    var lane = d3.scaleBand().domain(fams.map(function (f) { return f.key; })).range([0, fams.length * laneH]);
 
-    var x = d3.scaleBand().domain(buckets.map(function (b) { return b.label; })).range([0, iw]).padding(0.22);
-    var y = d3.scaleLinear().domain([0, d3.max(buckets, function (b) { return b.count; }) || 1]).range([ih, 0]).nice();
+    // The craft era, annotated: where the dots pile up.
+    g.append("rect").attr("x", x(1975)).attr("width", iw - x(1975)).attr("y", -8).attr("height", fams.length * laneH + 8)
+      .attr("fill", "var(--amber)").attr("opacity", 0.06);
+    g.append("text").attr("class", "axis-title").attr("x", x(1975) + 6).attr("y", -12).text("craft era");
+    g.append("g").attr("class", "chart-axis").attr("transform", "translate(0," + fams.length * laneH + ")")
+      .call(d3.axisBottom(x).ticks(narrow ? 5 : 12).tickFormat(d3.format("d")).tickSize(-fams.length * laneH))
+      .call(function (a) { a.select(".domain").remove(); a.selectAll(".tick line").attr("stroke-opacity", 0.3); });
+    g.selectAll("text.lane-label").data(fams).join("text").attr("class", "lane-label")
+      .attr("x", -12).attr("y", function (f) { return lane(f.key) + laneH / 2 + 4; }).attr("text-anchor", "end")
+      .text(function (f) { return narrow ? f.name.split(" ")[0] : f.name; });
+    g.selectAll("line.lane").data(fams).join("line").attr("class", "lane")
+      .attr("x1", 0).attr("x2", iw).attr("y1", function (f) { return lane(f.key) + laneH; }).attr("y2", function (f) { return lane(f.key) + laneH; })
+      .attr("stroke", "var(--border)");
 
-    g.append("g").attr("class", "chart-axis").attr("transform", "translate(0," + ih + ")").call(d3.axisBottom(x))
-      .selectAll("text").attr("transform", "rotate(-35)").style("text-anchor", "end");
-    g.append("g").attr("class", "chart-axis").call(d3.axisLeft(y).ticks(5));
-
-    g.selectAll("rect").data(buckets).join("rect")
-      .attr("x", function (b) { return x(b.label); })
-      .attr("width", x.bandwidth())
-      .attr("y", function (b) { return y(b.count); })
-      .attr("height", function (b) { return ih - y(b.count); })
-      .attr("rx", 4)
-      .attr("fill", function (b, i) { return i >= 6 ? "var(--gold)" : "var(--copper)"; })
-      .attr("opacity", 0.9);
-
-    g.selectAll("text.val").data(buckets).join("text").attr("class", "val")
-      .attr("x", function (b) { return x(b.label) + x.bandwidth() / 2; })
-      .attr("y", function (b) { return y(b.count) - 6; })
-      .attr("text-anchor", "middle")
-      .style("fill", "var(--ink-muted)").style("font-family", "var(--font-mono)").style("font-size", "12px")
-      .text(function (b) { return b.count || ""; });
+    // Beeswarm within each lane: a few hundred synchronous force ticks, no animation.
+    var nodes = D.styles.map(function (s) { return { s: s, x: x(s.origin.year), y: lane(s.family) + laneH / 2 }; });
+    var sim = d3.forceSimulation(nodes)
+      .force("x", d3.forceX(function (n) { return x(n.s.origin.year); }).strength(1))
+      .force("y", d3.forceY(function (n) { return lane(n.s.family) + laneH / 2; }).strength(0.25))
+      .force("c", d3.forceCollide(R + 0.6)).stop();
+    for (var i = 0; i < 160; i++) sim.tick();
+    nodes.forEach(function (n) {
+      var c = lane(n.s.family) + laneH / 2;
+      n.y = Math.max(c - laneH / 2 + R + 1, Math.min(c + laneH / 2 - R - 1, n.y));
+    });
+    var dots = g.append("g").selectAll("circle").data(nodes.map(function (n) { n.s.__x = n.x; n.s.__y = n.y; return n.s; })).join("circle")
+      .attr("class", "chart-dot")
+      .attr("cx", function (d) { return d.__x; }).attr("cy", function (d) { return d.__y; })
+      .attr("r", function (d) { return d.id === OL.state.selectedId ? R + 2 : R; })
+      .attr("fill", function (d) { return OL.srm(OL.mid(d.srm)); })
+      .attr("stroke", function (d) { return d.id === OL.state.selectedId ? "var(--gold)" : keyline(OL.mid(d.srm)); })
+      .attr("stroke-width", function (d) { return d.id === OL.state.selectedId ? 2.5 : 1; })
+      .attr("opacity", function (d) { return activeIds.has(d.id) ? 1 : 0.12; })
+      .attr("tabindex", function (d) { return activeIds.has(d.id) ? 0 : null; })
+      .attr("role", function (d) { return activeIds.has(d.id) ? "button" : null; })
+      .attr("aria-label", function (d) { return d.name + ", " + d.origin.place + ", " + fmtYear(d.origin.year) + ". Select to view."; });
+    bindStyleMarks(dots, function (d, on, el) { d3.select(el).attr("r", on || d.id === OL.state.selectedId ? R + 2 : R); });
   }
 
   /* --------------------------- table ---------------------------- */
@@ -387,10 +485,7 @@
 
   // Re-render on filters/selection
   OL.on("filters", function () { renderCurrent(); });
-  OL.on("select", function () {
-    if (currentDig === "scatter") renderScatter();
-    if (currentDig === "table") { /* keep sort, just re-highlight not needed */ }
-  });
+  OL.on("select", function () { if (currentDig !== "table") renderCurrent(); });
 
   window.OLDataDig = { init: function () { renderScatter(); } };
 })();

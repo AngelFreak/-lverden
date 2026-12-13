@@ -108,6 +108,18 @@ def main(base):
                     page.wait_for_timeout(250)
                     marks = page.evaluate(f"document.querySelectorAll('#dig-{tab} svg *, #dig-{tab} tbody tr').length")
                     check(marks > 20, f"Deep Data '{tab}' renders ({marks} elements)")
+                n = page.evaluate("OL.data.styles.length")
+                page.click('.dig-tab[data-dig="countries"]')
+                units = page.evaluate("document.querySelectorAll('#countriesSvg rect.unit').length")
+                check(units == n, f"nation unit chart has one swatch per style ({units}/{n})")
+                page.click('.dig-tab[data-dig="scatter"]')
+                page.click('#scatterMode [data-mode="family"]')
+                boxes = page.evaluate("document.querySelectorAll('#scatterSvg rect.range-box').length")
+                check(boxes == n, f"family view draws every style's range box ({boxes}/{n})")
+                page.focus('#scatterSvg rect.range-box >> nth=5')  # boxes overlap, so use the keyboard path
+                page.keyboard.press("Enter")
+                page.wait_for_timeout(300)
+                check(page.evaluate("OL.state.selectedId") != sel, "Enter on a focused range box selects that style")
                 check(not errors, f"no errors after interaction (saw {errors[:3]})")
             page.close()
 

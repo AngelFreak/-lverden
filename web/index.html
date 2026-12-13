@@ -71,7 +71,7 @@
 
         <!-- SRM spectrum strip: the signature graphic, built from real data -->
         <div class="spectrum">
-          <div class="spectrum-label"><span>The colour of beer · SRM scale</span><span>109 styles, true colour</span></div>
+          <div class="spectrum-label"><span>The colour of beer · SRM scale</span><span><span data-style-count>109</span> styles, true colour</span></div>
           <div class="spectrum-bar" id="spectrumBar" role="group" aria-label="Filter by beer colour (SRM)"></div>
           <div class="spectrum-caption">One sliver per style at its typical SRM, from palest straw lager to opaque imperial stout. Wider bands hold more styles; click one to filter.</div>
         </div>
@@ -188,16 +188,20 @@
 
         <div class="panel" style="padding:1.3rem">
           <div class="dig-panel is-active" id="dig-scatter">
+            <div class="chart-modes" id="scatterMode" role="group" aria-label="Chart view">
+              <button type="button" data-mode="all" aria-pressed="true">All styles</button>
+              <button type="button" data-mode="family" aria-pressed="false">Ranges by family</button>
+            </div>
             <div class="chart-frame"><svg class="chart-svg" id="scatterSvg" role="img" aria-label="ABV versus IBU scatter of all styles"></svg></div>
-            <p class="chart-caption">Each point is a style at its midpoint ABV and IBU, coloured by real SRM. Click to explore.</p>
+            <p class="chart-caption">Each point is a style at its typical ABV and IBU, in its real colour. Hover or select one to see its full BJCP range; switch to <em>Ranges by family</em> to compare whole families.</p>
           </div>
           <div class="dig-panel" id="dig-countries">
-            <div class="chart-frame"><svg class="chart-svg" id="countriesSvg" role="img" aria-label="Number of styles by nation"></svg></div>
-            <p class="chart-caption">Styles per brewing nation. Click a bar to filter the explorer to that country.</p>
+            <div class="chart-frame"><svg class="chart-svg" id="countriesSvg" role="img" aria-label="Styles per brewing nation, one swatch per style"></svg></div>
+            <p class="chart-caption">One swatch per style, in its own colour. Click a swatch to open the style, or a nation to filter the explorer.</p>
           </div>
           <div class="dig-panel" id="dig-timeline">
-            <div class="chart-frame"><svg class="chart-svg" id="yearSvg" role="img" aria-label="Styles by century of origin"></svg></div>
-            <p class="chart-caption">When each style emerged, by century. The craft era's explosion is unmistakable.</p>
+            <div class="chart-frame"><svg class="chart-svg" id="yearSvg" role="img" aria-label="Styles by year of origin, grouped by family"></svg></div>
+            <p class="chart-caption">When each style emerged, one dot per style and one lane per family. Lagers cluster in the 1800s; the craft era reinvents almost everything after 1975.</p>
           </div>
           <div class="dig-panel" id="dig-table">
             <div class="data-table-wrap">

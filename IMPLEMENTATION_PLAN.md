@@ -36,7 +36,7 @@ keyboard reaches nav at 390px.
 click-to-select sync, filter awareness, reduced-motion and a text/table equivalent.
 **Tests**: selection sync across tree/map/detail/charts still works; charts render
 with filters that match 0, 1 and all styles.
-**Status**: Not Started
+**Status**: Complete
 
 ## Stage 5: Verify and hand off
 **Goal**: Evidence before claims.
