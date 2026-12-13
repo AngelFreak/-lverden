@@ -10,3 +10,6 @@ go.sum
 
 /target/
 /build-tools/node_modules/
+
+!web/icon-*.png
+!web/apple-touch-icon.png

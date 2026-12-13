@@ -23,3 +23,6 @@ Caddyfile
 **/.swarm
 **/.claude-flow
 deploy
+
+!web/icon-*.png
+!web/apple-touch-icon.png

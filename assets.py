@@ -10,7 +10,7 @@ import brotli
 
 source, out = map(Path, sys.argv[1:])
 out.mkdir(parents=True, exist_ok=True)
-types = {".ico": "image/x-icon", ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
+types = {".png": "image/png", ".ico": "image/x-icon", ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
          ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml",
          ".json": "application/json", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8"}
 files = {}
@@ -37,7 +37,7 @@ for name in files:
 
 def fingerprint(match):
     name = match[1]
-    if name == "/_fjord/consent.js":
+    if name in ("/_fjord/consent.js", "/manifest.json", "/apple-touch-icon.png"):
         return match[0]
     if name not in files:
         raise ValueError(f"Unknown asset: {name}")
@@ -60,7 +60,7 @@ with (out / "routes.rs").open("w") as routes:
     print("fn lookup(path: &str) -> Option<Asset> { match path {", file=routes)
     for name, data in files.items():
         ext = Path(name).suffix
-        mime = types[ext] if ext else "text/plain"
+        mime = "application/manifest+json" if name == "manifest.json" else types[ext] if ext else "text/plain"
         paths = ["/" + name]
         immutable = "false"
         if name == "index.html":
