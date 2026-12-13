@@ -52,9 +52,10 @@ go run main.go
 ## Tech
 
 - **Go** + `go:embed` (serves the whole `web/` directory from one binary)
-- **Tailwind CDN** (layout utilities only), **D3 v7** (tree + charts), **Leaflet 1.9** (map)
+- **D3 7.9.2** (tree + charts) and **Leaflet 1.9.4** (map), vendored in `web/vendor/` — no CDNs, no CSS framework
+- The Go server fingerprints asset URLs (`?v=<hash>`), gzips text and answers revalidation with 304s, so repeat visits cost one request
 - Pure vanilla JS, modular; custom SVG glassware and SRM colour engine — no heavy viz frameworks
-- Fonts: Young Serif (display), Schibsted Grotesk (UI), Spline Sans Mono (data)
+- Fonts: Young Serif (display), Schibsted Grotesk (UI), Spline Sans Mono (data), self-hosted in `web/fonts/` (OFL)
 - Fully responsive, keyboard-navigable, and `prefers-reduced-motion` aware
 
 ## Data provenance
@@ -65,11 +66,18 @@ go run main.go
 
 Run `node scripts/validate-data.js` to validate the dataset (schema completeness, reference integrity, spec sanity, tour/region resolution).
 
+## Tests
+
+- `go test ./...` — asset server: fingerprinting, caching headers, gzip, 304s, and that every reference in the embedded `index.html` resolves.
+- `python3 scripts/smoke_test.py http://localhost:8080` — drives the running site in Chrome (Playwright) under the production CSP from the Caddyfile: no third-party requests besides map tiles, no console errors, selection sync, every Deep Data view renders, nav reachable and no overflow at 1440/1024/768/390, lazy map + tours. Set `PLAYWRIGHT_CHROME=/usr/bin/google-chrome` to use system Chrome.
+
 ## Architecture
 
 ```
 web/
-  index.html            # shell: sections, CDN tags, fonts
+  index.html            # shell: sections, script/style tags
+  css/fonts.css         # @font-face for the self-hosted fonts
+  fonts/ vendor/        # woff2 subsets; D3 + Leaflet
   css/main.css          # design tokens + core UI
   css/explorer.css      # explorer, charts, tours, journey
   js/data*.js           # the dataset (styles, families, regions, timeline, tours, articles)

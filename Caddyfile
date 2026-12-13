@@ -16,20 +16,16 @@
 	}
 }
 
-# Content-Security-Policy tuned to exactly what Ølverden loads:
-#   scripts : self + Tailwind CDN (needs unsafe-eval/inline — it's a JIT compiler),
-#             D3 (d3js.org), Leaflet (unpkg.com). Inline <script> config + handlers.
-#   styles  : self + Google Fonts CSS + Leaflet CSS (unpkg) + unsafe-inline
-#             (Tailwind injects a <style>; the app uses inline style="" heavily).
-#   fonts   : Google Fonts static (fonts.gstatic.com).
-#   images  : self + data: (SVG/favicon) + CartoDB dark map tiles + Leaflet markers.
-# script-src is strict: no 'unsafe-eval', no 'unsafe-inline' — the app has no
-# inline <script> and no inline event handlers, so scripts run only from self,
-# D3, and Leaflet. style-src keeps 'unsafe-inline' because the markup uses
-# inline style="" attributes (styles, unlike scripts, can't run code).
+# Content-Security-Policy tuned to exactly what Ølverden loads. Fonts, D3 and
+# Leaflet are self-hosted inside the binary, so the only third party left is
+# the CartoDB tile server for map images.
+#   scripts : self only. No inline <script>, no inline handlers, no eval.
+#   styles  : self + 'unsafe-inline' (markup uses style="" attributes; styles
+#             can't execute code).
+#   images  : self + data: (SVG favicon) + CartoDB dark tiles.
 (app_csp) {
 	header {
-		Content-Security-Policy "default-src 'self'; script-src 'self' https://d3js.org https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.basemaps.cartocdn.com https://unpkg.com; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://*.basemaps.cartocdn.com; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 	}
 }
 

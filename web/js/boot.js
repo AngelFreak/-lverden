@@ -15,19 +15,22 @@
     var running = true;
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
 
+    // Canvas size is cached here, so the animation loop never forces layout.
+    var size = { width: 0, height: 0 };
     function resize() {
       var r = canvas.getBoundingClientRect();
+      size.width = r.width; size.height = r.height;
       canvas.width = r.width * dpr; canvas.height = r.height * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     resize();
     window.addEventListener("resize", resize);
 
-    var COUNT = Math.min(56, Math.floor(canvas.width / dpr / 22));
+    var COUNT = Math.min(56, Math.floor(size.width / 22));
     for (var i = 0; i < COUNT; i++) bubbles.push(makeBubble(true));
 
     function makeBubble(init) {
-      var r = canvas.getBoundingClientRect();
+      var r = size;
       return {
         x: Math.random() * r.width,
         y: init ? Math.random() * r.height : r.height + 10,
@@ -40,8 +43,7 @@
 
     function tick() {
       if (!running) return;
-      var r = canvas.getBoundingClientRect();
-      ctx.clearRect(0, 0, r.width, r.height);
+      ctx.clearRect(0, 0, size.width, size.height);
       for (var i = 0; i < bubbles.length; i++) {
         var b = bubbles[i];
         b.y -= b.speed;
@@ -231,6 +233,19 @@
     }
   }
 
+  /* The map is below the fold: start Leaflet (and its 18 tile requests) only
+     when the panel comes within 600px of the viewport. */
+  function initMapWhenNear() {
+    if (!window.OLMap) return;
+    function start() { try { window.OLMap.init(); } catch (e) { console.error("map init", e); } }
+    var el = document.getElementById("map");
+    if (!el || !("IntersectionObserver" in window)) { start(); return; }
+    var io = new IntersectionObserver(function (entries) {
+      if (entries.some(function (e) { return e.isIntersecting; })) { io.disconnect(); start(); }
+    }, { rootMargin: "600px 0px" });
+    io.observe(el);
+  }
+
   /* ===================== BOOT ===================== */
   function boot() {
     // guard against missing CDN libs
@@ -246,7 +261,7 @@
     initScrollSpy();
 
     if (window.OLTree) try { window.OLTree.init(); } catch (e) { console.error("tree init", e); }
-    if (window.OLMap) try { window.OLMap.init(); } catch (e) { console.error("map init", e); }
+    initMapWhenNear();
     if (window.OLDataDig) try { window.OLDataDig.init(); } catch (e) { console.error("datadig init", e); }
     if (window.OLJourney) try { window.OLJourney.init(); } catch (e) { console.error("journey init", e); }
 

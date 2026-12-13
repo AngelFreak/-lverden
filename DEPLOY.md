@@ -17,7 +17,7 @@ Internet ──443──▶ Caddy ──8087──▶ olverden (Go binary, asset
 |---|---|
 | `Dockerfile` | Multi-stage build → static (~18 MB) Alpine image, non-root, `/health` healthcheck |
 | `docker-compose.yml` | `olverden` + `caddy` services, hardened (cap_drop, no-new-privileges, read-only, pinned Caddy digest) |
-| `Caddyfile` | TLS + reverse proxy + security headers + a CSP tuned to the app's CDNs |
+| `Caddyfile` | TLS + reverse proxy + security headers + a CSP tuned to what the app loads |
 | `.env.example` | Template — copy to `.env`, set `ACME_EMAIL` |
 
 ## Prerequisites on the host
@@ -66,14 +66,13 @@ rate limits).
 
 ## Notes & tradeoffs
 
-- **Strict CSP**: `script-src` allows only `self` + D3 (`d3js.org`) + Leaflet
-  (`unpkg.com`) — no `'unsafe-eval'`, no `'unsafe-inline'`, because the app has no
-  inline scripts or event handlers. (The app carries no CSS framework; all layout
-  lives in `web/css/`, so there's no Tailwind CDN.)
-- **Third-party CDNs**: D3, Leaflet, Google Fonts, and CartoDB map tiles load
-  from their origins (allow-listed in the CSP). The app degrades gracefully if a
-  CDN is unreachable (tree/map show fallback messages), but for a fully
-  self-hosted, offline-capable deployment you'd vendor those assets into `web/`.
+- **Strict CSP**: `script-src 'self'` only — no CDNs, no `'unsafe-eval'`, no
+  `'unsafe-inline'`, because D3, Leaflet and the fonts are vendored into `web/`
+  and the app has no inline scripts or event handlers.
+- **One third party left**: CartoDB map tiles (allow-listed in `img-src`). The
+  map starts lazily when scrolled near, so tiles never block first paint.
+- **Caching**: the binary fingerprints asset URLs and marks them immutable;
+  `index.html` is `no-cache` + ETag, so a deploy is picked up on the next visit.
 - **Ratings/data**: fully static (BJCP 2021 specs + curated Untappd snapshots) —
   there is no backend, database, or outbound API call at runtime. Nothing to
   provision beyond these two containers.

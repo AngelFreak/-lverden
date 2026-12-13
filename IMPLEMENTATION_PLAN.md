@@ -18,7 +18,7 @@ immutable caching only for matching `?v=`, `/health`, 404 for missing files.
 are `defer`; the display font is preloaded; CSP in Caddyfile drops unpkg/d3js/Google.
 **Tests**: Playwright load shows zero requests to unpkg / d3js / googleapis / gstatic;
 no console errors; `node scripts/validate-data.js` passes.
-**Status**: Not Started
+**Status**: Complete
 
 ## Stage 3: Design fixes from the audit
 **Goal**: Fix the visible defects and anti-patterns the audit found.

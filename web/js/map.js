@@ -265,6 +265,7 @@
 
   window.OLMap = {
     init: function () {
+      if (map) return; // idempotent: boot starts it lazily, tours may ask again
       init();
       // Leaflet needs a size recalc if container was hidden/resized
       setTimeout(function () { if (map) map.invalidateSize(); }, 200);
