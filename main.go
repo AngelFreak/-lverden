@@ -3,7 +3,6 @@ package main
 import (
 	"embed"
 	"fmt"
-	"io/fs"
 	"log"
 	"net"
 	"net/http"
@@ -18,12 +17,12 @@ func main() {
 	// Build candidate ports: PORT env > 8080 > several common dev ports > auto high port
 	candidates := candidatePorts()
 
-	webContent, err := fs.Sub(webFS, "web")
+	site, err := newWebServer()
 	if err != nil {
-		log.Fatal(err)
+		log.Fatalf("loading embedded site: %v", err)
 	}
 
-	http.Handle("/", http.FileServer(http.FS(webContent)))
+	http.Handle("/", site)
 	http.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("ok"))
 	})
@@ -36,7 +35,7 @@ func main() {
 	url := fmt.Sprintf("http://localhost:%d", port)
 	fmt.Printf("\n🍺  Ølverden is ready!\n")
 	fmt.Printf("    → %s\n\n", url)
-	fmt.Println("    Press Ctrl+C to stop.\n")
+	fmt.Print("    Press Ctrl+C to stop.\n\n")
 
 	log.Fatal(http.Serve(ln, nil))
 }

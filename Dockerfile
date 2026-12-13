@@ -12,7 +12,7 @@ COPY go.mod ./
 RUN go mod download
 
 # Source + embedded web assets.
-COPY main.go ./
+COPY *.go ./
 COPY web ./web
 
 # Static binary: no CGO, stripped, trimmed paths for reproducibility.
