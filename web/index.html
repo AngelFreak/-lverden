@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="da">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -16,6 +16,8 @@
   <link rel="stylesheet" href="css/main.css" />
   <link rel="stylesheet" href="css/explorer.css" />
 
+  <link rel="stylesheet" href="css/tour-player.css" />
+  <link rel="stylesheet" href="css/brewing.css" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🍺</text></svg>" />
 </head>
 <body>
@@ -24,18 +26,14 @@
   <header class="nav">
     <div class="wrap nav-inner">
       <a class="brand" href="#top" aria-label="Ølverden home">
-        <svg class="nav-logo" viewBox="0 0 32 44" aria-hidden="true">
-          <defs>
-            <linearGradient id="navLiquid" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#FBB117"/><stop offset="1" stop-color="#B45309"/>
-            </linearGradient>
-          </defs>
-          <rect x="7" y="10" width="18" height="30" rx="3" fill="none" stroke="#4a3f2e" stroke-width="2"/>
-          <rect x="9" y="18" width="14" height="20" rx="2" fill="url(#navLiquid)"/>
-          <ellipse cx="16" cy="14" rx="9" ry="4" fill="#F5F0E6"/>
-          <circle cx="12" cy="12" r="2.4" fill="#fff"/><circle cx="18" cy="11" r="2.8" fill="#fff"/><circle cx="21" cy="14" r="2" fill="#fff"/>
+        <svg class="nav-logo" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <g transform="rotate(24 20 20)">
+            <circle cx="20" cy="20" r="16"/>
+            <ellipse cx="20" cy="20" rx="8" ry="16"/>
+            <path d="M4 20h32M20 1v38M7 11Q20 16 33 11M7 29Q20 24 33 29"/>
+          </g>
         </svg>
-        <span>Ølverden <small>Est. 11000&nbsp;BCE</small></span>
+        Ølverden
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a class="nav-link" href="#explorer">Explorer</a>
@@ -43,8 +41,10 @@
         <a class="nav-link" href="#beerpedia">Beerpedia</a>
         <a class="nav-link" href="#journey">My Journey</a>
       </nav>
-      <button class="btn btn-primary btn-sm nav-tour" data-tour-open="history">
-        <span aria-hidden="true">✦</span><span>Guided<span class="nav-tour-long"> tour</span></span>
+      <button id="language" type="button" lang="en" aria-label="Switch to English">EN</button>
+      <button class="btn nav-tour" data-tour-open="history">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m17 7-3 7-7 3 3-7Z"/></svg>
+        Guided tour
       </button>
     </div>
   </header>
@@ -55,25 +55,35 @@
     <section class="hero">
       <canvas class="hero-bubbles" aria-hidden="true"></canvas>
       <div class="wrap hero-inner">
-        <span class="eyebrow">Interactive Beer Atlas &amp; Taxonomy</span>
-        <h1 style="margin-top:1rem">A living map<br>of <span class="accent">beer.</span></h1>
-        <p class="hero-lede">Every great style. Its birthplace. Its numbers. Its story — connected across a taxonomy tree, a world map, and data you can dig into for hours.</p>
-        <div class="hero-cta">
-          <a class="btn btn-primary" href="#explorer">Begin exploring <span aria-hidden="true">→</span></a>
-          <button class="btn btn-ghost" data-surprise>🎲 Surprise me</button>
-        </div>
-        <div class="hero-meta">
-          <span><b id="heroCount" data-style-count>109</b> styles</span>
-          <span><b>13,000</b> years</span>
-          <span><b id="heroCountries">18</b> brewing nations</span>
-          <span>Grounded in <b>BJCP 2021</b></span>
+        <div class="hero-intro">
+          <div class="hero-copy">
+            <span class="eyebrow">The interactive beer atlas</span>
+            <h1>A living map<br>of <span class="accent">beer.</span></h1>
+            <p class="hero-lede">Explore <span data-style-count>109</span> beer styles across <span id="heroCountries">18</span> brewing nations. Trace their origins, compare flavours and find your next pour.</p>
+            <div class="hero-cta">
+              <a class="btn btn-primary" href="#explorer">Begin exploring
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+              </a>
+              <button class="btn btn-ghost" data-surprise>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q2 0 4-3m6-7q1-2 3-2h3m-3-3 3 3-3 3"/></svg>
+                Surprise me
+              </button>
+            </div>
+            <button type="button" class="history-link" data-tour-open="history">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor"/><path d="M10 7.5L17 12 10 16.5Z" fill="currentColor"/></svg>
+              13,000 Years of Beer
+            </button>
+          </div>
+          <img class="hero-art" src="beer-atlas.svg" alt="" fetchpriority="high" />
         </div>
 
-        <!-- SRM spectrum strip: the signature graphic, built from real data -->
         <div class="spectrum">
-          <div class="spectrum-label"><span>The colour of beer · SRM scale</span><span><span data-style-count>109</span> styles, true colour</span></div>
+          <div class="spectrum-label">
+            <h2>The colour of beer</h2>
+            <span>Choose a shade to filter styles</span>
+          </div>
           <div class="spectrum-bar" id="spectrumBar" role="group" aria-label="Filter by beer colour (SRM)"></div>
-          <div class="spectrum-caption">One sliver per style at its typical SRM, from palest straw lager to opaque imperial stout. Wider bands hold more styles; click one to filter.</div>
+          <div class="spectrum-scale"><span>Pale straw</span><span>SRM colour scale</span><span>Black</span></div>
         </div>
 
         <div class="hero-glasses" id="heroGlasses" aria-label="Featured styles"></div>
@@ -84,8 +94,8 @@
     <section class="section" id="explorer">
       <div class="wrap">
         <div class="section-head">
-          <h2 class="section-title">Discover, place &amp; collect</h2>
-          <p>Search a style, wander the taxonomy tree, or click the map. Select anything and it lights up everywhere — because in beer, everything is connected.</p>
+          <h2 class="section-title">Beer style explorer</h2>
+          <p>Choose a style to see its family tree, birthplace and tasting notes.</p>
           <div id="selectionIndicator" class="selection-indicator hidden">
             <span class="si-label">Selected:</span>
             <span class="si-swatch"></span>
@@ -220,19 +230,59 @@
       <div class="wrap">
         <div class="section-head">
           <h2 class="section-title">The world of beer, in depth</h2>
-          <p>Long-form stories on how beer came to be — and a scrollable timeline through 13,000 years of brewing.</p>
+          <p>Explore the history of beer and discover what gives each brewing tradition its flavour.</p>
         </div>
         <div class="article-grid" id="articleGrid"></div>
 
-        <div style="margin-top:2.6rem">
-          <h3 class="subsection-title">Thirteen millennia, one timeline</h3>
-          <div class="timeline-scroll" id="timelineScroll"></div>
-        </div>
+        <section id="timeline" class="atlas-feature" aria-labelledby="timelineTitle">
+          <div class="feature-heading">
+            <h3 id="timelineTitle">Thirteen millennia, one timeline</h3>
+            <button type="button" data-tour-open="history" class="history-link">▶ Start the animated journey</button>
+          </div>
+          <div class="era-display">
+            <div class="era-story" aria-live="polite" aria-atomic="true">
+              <div id="eraYear"></div>
+              <div><h4 id="eraTitle"></h4><p id="eraBody"></p></div>
+            </div>
+            <div class="era-controls">
+              <button id="eraBack" class="round-control" aria-label="Previous event">←</button>
+              <input id="eraSlider" type="range" min="0" value="0" step="1" aria-label="Historical event" />
+              <button id="eraNext" class="round-control" aria-label="Next event">→</button>
+            </div>
+            <div id="eraPeriods" aria-label="Eras" role="group"></div>
+          </div>
+        </section>
 
-        <div style="margin-top:2.6rem">
-          <h3 class="subsection-title">Brewing cultures</h3>
-          <div class="region-grid" id="regionGrid"></div>
-        </div>
+        <section id="cultures" class="atlas-feature" aria-labelledby="culturesTitle">
+          <div class="feature-heading">
+            <h3 id="culturesTitle">Brewing cultures</h3>
+            <div class="culture-nav">
+              <button id="cultureBack" class="round-control" aria-label="Previous culture">←</button>
+              <select id="cultureSelect" aria-label="Choose a brewing culture"></select>
+              <button id="cultureNext" class="round-control" aria-label="Next culture">→</button>
+            </div>
+          </div>
+          <div class="culture-stage">
+            <div class="culture-visual">
+              <div id="cultureArt" aria-hidden="true"></div>
+              <button id="cultureMotion" class="round-control"></button>
+            </div>
+            <div class="culture-info">
+              <div class="culture-tabs" role="group" aria-label="Explore the ingredients">
+                <button data-topic="technique">Technique</button>
+                <button data-topic="hop">Hops</button>
+                <button data-topic="malt">Malt</button>
+              </div>
+              <div id="cultureCopy" aria-live="polite" aria-atomic="true">
+                <div id="culturePlace"></div>
+                <h4 id="cultureSubject"></h4>
+                <p id="cultureIntro"></p>
+                <p id="cultureNotes"></p>
+              </div>
+              <button id="cultureBeer" class="btn btn-ghost"></button>
+            </div>
+          </div>
+        </section>
       </div>
     </section>
 
@@ -243,7 +293,7 @@
       <div class="wrap">
         <div class="section-head">
           <h2 class="section-title">Let the atlas take you</h2>
-          <p>Cinematic tours that drive the map, tree, and detail for you — the fastest way to understand beer.</p>
+          <p>Choose a route, follow the globe and save the beers you want to try.</p>
         </div>
         <div class="article-grid" id="tourGrid"></div>
       </div>
@@ -263,6 +313,15 @@
           <button class="btn btn-ghost btn-sm" id="journeyShare" style="margin-left:auto">Copy as list</button>
           <button class="btn btn-ghost btn-sm" id="journeyClear">Clear all</button>
         </div>
+        <details class="import-panel">
+          <summary>Import from Untappd</summary>
+          <p>Choose your check-in CSV to preview matching styles. Your file stays in this browser.</p>
+          <a href="https://help.untappd.com/hc/en-us/articles/360034134312-Privacy-on-Untappd" target="_blank" rel="noopener">How to export check-ins ↗</a>
+          <input type="file" id="checkins" accept=".csv,text/csv" aria-label="Untappd CSV" />
+          <p id="importStatus" role="status"></p>
+          <div id="importPreview"></div>
+          <button type="button" class="btn btn-primary btn-sm" id="importConfirm" hidden>Add selected styles</button>
+        </details>
         <div id="journeyContainer"></div>
       </div>
     </section>
@@ -278,9 +337,44 @@
   </main>
 
   <!-- Overlays -->
+  <dialog id="tourPlayer" aria-labelledby="playerName">
+    <div class="player-layout">
+      <div class="player-head">
+        <h2 id="playerName"></h2>
+        <span id="playerCount"></span>
+        <button id="playerClose" type="button" aria-label="Exit tour">✕</button>
+      </div>
+      <div class="player-scene">
+        <div class="player-copy" aria-live="polite" aria-atomic="true">
+          <div id="playerDate"></div>
+          <h3 id="playerTitle"></h3>
+          <p id="playerText"></p>
+          <div class="player-actions">
+            <button id="playerBeer" type="button"></button>
+            <button id="playerSave" type="button"></button>
+          </div>
+        </div>
+        <div class="player-world">
+          <canvas width="960" height="960" aria-hidden="true"></canvas>
+          <div class="player-chart" hidden>
+            <svg viewBox="0 0 400 400" role="img"></svg>
+          </div>
+          <span id="playerPlace"></span>
+          <button type="button" id="playerView"></button>
+        </div>
+      </div>
+      <div class="player-footer">
+        <div id="playerRail" role="group" aria-label="Chapters"></div>
+        <div class="player-controls">
+          <button class="btn btn-ghost" id="playerPrev">← Back</button>
+          <button class="btn" id="playerPlay" autofocus></button>
+          <button class="btn btn-primary" id="playerNext"></button>
+        </div>
+      </div>
+    </div>
+  </dialog>
   <div class="overlay-backdrop" id="backdrop"></div>
   <div class="modal" id="articleModal" role="dialog" aria-modal="true" aria-labelledby="articleModalTitle"></div>
-  <div class="tour" id="tourBox" role="dialog" aria-modal="false" aria-live="polite"></div>
   <div class="coach" id="coach"></div>
 
   <!-- Compare bar -->
@@ -309,6 +403,8 @@
   <script defer src="js/data-styles-3.js"></script>
   <script defer src="js/data-styles-4.js"></script>
   <script defer src="js/data-meta.js"></script>
+  <script defer src="js/locale.js"></script>
+  <script defer src="js/content-da.js"></script>
 
   <!-- App modules -->
   <script defer src="js/glass.js"></script>
@@ -317,8 +413,12 @@
   <script defer src="js/tree.js"></script>
   <script defer src="js/map.js"></script>
   <script defer src="js/datadig.js"></script>
+  <script defer src="js/tour-player.js"></script>
   <script defer src="js/tours.js"></script>
+  <script defer src="js/brewing-art.js"></script>
+  <script defer src="js/brewing.js"></script>
   <script defer src="js/journey.js"></script>
+  <script defer src="js/untappd.js"></script>
   <script defer src="js/boot.js"></script>
 </body>
 </html>

@@ -34,7 +34,7 @@
       return {
         x: Math.random() * r.width,
         y: init ? Math.random() * r.height : r.height + 10,
-        radius: 1 + Math.random() * 3.5,
+        radius: 0.5 + Math.random() * 1.5,
         speed: 0.2 + Math.random() * 0.7,
         drift: (Math.random() - 0.5) * 0.3,
         alpha: 0.15 + Math.random() * 0.3
@@ -78,15 +78,15 @@
     // a band, every style is one sliver painted with its own typical SRM, so
     // the strip is the real distribution of beer colour, not a decorative ramp.
     var bands = [
-      { lo: 1, hi: 3, label: "Straw" },
-      { lo: 3, hi: 5, label: "Pale" },
-      { lo: 5, hi: 7, label: "Gold" },
-      { lo: 7, hi: 10, label: "Amber" },
-      { lo: 10, hi: 14, label: "Copper" },
-      { lo: 14, hi: 18, label: "Brown" },
-      { lo: 18, hi: 24, label: "Dark" },
-      { lo: 24, hi: 30, label: "Deep" },
-      { lo: 30, hi: 45, label: "Black" }
+      { lo: 1, hi: 3, label: OLText("Straw") },
+      { lo: 3, hi: 5, label: OLText("Pale") },
+      { lo: 5, hi: 7, label: OLText("Gold") },
+      { lo: 7, hi: 10, label: OLText("Amber") },
+      { lo: 10, hi: 14, label: OLText("Copper") },
+      { lo: 14, hi: 18, label: OLText("Brown") },
+      { lo: 18, hi: 24, label: OLText("Dark") },
+      { lo: 24, hi: 30, label: OLText("Deep") },
+      { lo: 30, hi: 45, label: OLText("Black") }
     ];
     var sorted = D.styles.slice().sort(function (a, b) { return OL.mid(a.srm) - OL.mid(b.srm); });
     bands.forEach(function (b, i) {
@@ -103,7 +103,7 @@
       var n = b.styles.length;
       return '<div class="spectrum-band" role="button" tabindex="0" data-lo="' + b.lo + '" data-hi="' + b.hi + '"' +
         ' style="flex-grow:' + n + '"' +
-        ' aria-label="' + b.label + ': ' + n + ' styles, SRM ' + b.lo + ' to ' + b.hi + '. Filter the explorer.">' +
+        ' aria-label="' + b.label + ': ' + n + OLText(" styles") + ", SRM " + b.lo + '–' + b.hi + '.">' +
         slivers + '<span class="bn">' + b.label + ' <b>' + n + '</b></span></div>';
     }).join("");
 
@@ -116,7 +116,7 @@
       OL.emit("srm-external", [lo, hi]);
       document.getElementById("explorer").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
       var n = OL.filteredStyles().length;
-      window.toast(n + " styles in this colour range", "🎨");
+      window.toast(n + OLText(" styles in this colour range"), "🎨");
     }
     bar.addEventListener("click", function (e) {
       var band = e.target.closest(".spectrum-band");
@@ -150,16 +150,14 @@
     wrap.innerHTML = featured.map(function (id) {
       var s = OL.byId[id];
       if (!s) return "";
-      return '<div class="hero-glass" data-id="' + id + '" role="button" tabindex="0" aria-label="' + s.name + '">' +
+      return '<button class="hero-glass" data-id="' + id + '" aria-label="' + s.name + '">' +
         window.OLGlass.svg(s, { w: 46, h: 66 }) +
-        '<span>' + s.name + '</span></div>';
+        '<span>' + s.name + '</span></button>';
     }).join("");
     wrap.addEventListener("click", function (e) {
       var g = e.target.closest(".hero-glass");
-      if (g) { OL.selectStyle(g.dataset.id, "hero"); document.getElementById("explorer").scrollIntoView({ behavior: "smooth" }); }
-    });
-    wrap.addEventListener("keydown", function (e) {
-      if (e.key === "Enter") { var g = e.target.closest(".hero-glass"); if (g) OL.selectStyle(g.dataset.id, "hero"); }
+      if (!g) return;
+      OL.selectStyle(g.dataset.id, "hero");
     });
   }
 
@@ -168,8 +166,7 @@
     btn.addEventListener("click", function () {
       var s = D.styles[Math.floor(Math.random() * D.styles.length)];
       OL.selectStyle(s.id, "surprise");
-      document.getElementById("explorer").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
-      window.toast("Meet the " + s.name, "🎲");
+      window.toast(OLText("Meet the ") + s.name, "🎲");
     });
   });
 
@@ -191,12 +188,10 @@
       }
       // Check topmost overlays (their dedicated listeners in tours/explorer close them)
       var coachEl = document.getElementById("coach");
-      var tourBox = document.getElementById("tourBox");
       var modalEl = document.getElementById("articleModal");
       var sug = document.getElementById("suggestions");
       var hasOverlay =
         (coachEl && coachEl.classList.contains("show")) ||
-        (tourBox && tourBox.classList.contains("show")) ||
         (modalEl && modalEl.classList.contains("show")) ||
         (sug && !sug.classList.contains("hidden"));
       // Final fallback per polish plan: clear selection when nothing else is open
@@ -214,7 +209,7 @@
       if (shell && !shell.querySelector(".search-hint") && !document.getElementById("searchInput").value && !OL.isOnboarded()) {
         var hint = document.createElement("div");
         hint.className = "search-hint";
-        hint.textContent = "Press / to focus search";
+        hint.textContent = OLText("Press / to focus search");
         shell.appendChild(hint);
         // auto-hide after a few seconds, or on any interaction
         var hide = function () { if (hint.parentNode) hint.parentNode.removeChild(hint); };
@@ -250,7 +245,7 @@
     }
   }
 
-  /* The map is below the fold: start Leaflet (and its 18 tile requests) only
+  /* The map is below the fold: start Leaflet (and its local geography) only
      when the panel comes within 600px of the viewport. */
   function initMapWhenNear() {
     if (!window.OLMap) return;

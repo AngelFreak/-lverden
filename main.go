@@ -8,12 +8,22 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"time"
 )
 
 //go:embed web
 var webFS embed.FS
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "-health" {
+		client := http.Client{Timeout: 2 * time.Second}
+		resp, err := client.Get(fmt.Sprintf("http://127.0.0.1:%d/health", candidatePorts()[0]))
+		if err != nil || resp.StatusCode != http.StatusOK {
+			os.Exit(1)
+		}
+		resp.Body.Close()
+		return
+	}
 	// Build candidate ports: PORT env > 8080 > several common dev ports > auto high port
 	candidates := candidatePorts()
 

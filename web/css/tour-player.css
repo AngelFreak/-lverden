@@ -1,0 +1,181 @@
+.history-link {
+  display: inline-flex; align-items: center; gap: .6rem;
+  background: none; color: var(--gold); border: 0;
+  padding: .6rem 0; margin-top: .8rem; font-size: .94rem;
+}
+.history-link svg { width: 23px; height: 23px; }
+.history-link:hover { color: var(--ink); }
+
+/* Tasting routes. The long history route has a full row. */
+.flight-list {
+  border-top: 1px solid var(--border);
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2.5rem;
+}
+.flight {
+  display: grid; grid-template-columns: 1fr auto; gap: .65rem 1rem;
+  align-items: center; text-align: left; color: var(--ink);
+  background: none; border: 0; border-bottom: 1px solid var(--border);
+  padding: 1.4rem .3rem;
+}
+.flight-paddle { display: flex; align-items: end; gap: .15rem; }
+.flight-text { grid-column: 1 / -1; display: grid; gap: .3rem; }
+.flight-title { font: 1.45rem var(--font-display); }
+.flight-blurb { color: var(--ink-muted); font-size: .94rem; line-height: 1.55; }
+.flight-meta {
+  grid-area: 1 / 2; display: flex; align-items: center; gap: .8rem;
+  color: var(--gold); font: .78rem var(--font-mono);
+}
+.flight-play {
+  display: grid; place-items: center; width: 40px; height: 40px;
+  padding-left: 2px; border: 1px solid #795629; border-radius: 50%;
+}
+.flight:is(:hover, :focus-visible) .flight-play, .flight:first-child .flight-play {
+  color: var(--bg); background: var(--amber-bright);
+}
+.flight:is(:hover, :focus-visible) .flight-title { color: var(--gold); }
+.flight:first-child {
+  grid-column: 1 / -1; grid-template-columns: 1fr auto auto;
+  padding: 2rem 0; gap: 1.8rem;
+}
+.flight:first-child .flight-title { font-size: clamp(1.7rem, 3vw, 2.3rem); }
+.flight:first-child .flight-text { grid-area: 1 / 1; }
+.flight:first-child .flight-meta { grid-area: 1 / 3; }
+@media (max-width: 930px) {
+  .flight-list { grid-template-columns: 1fr; }
+  .flight:first-child { grid-template-columns: 1fr auto; gap: .65rem 1rem; }
+  .flight:first-child .flight-text { grid-area: 2 / 1 / auto / -1; }
+  .flight:first-child .flight-meta { grid-area: 1 / 2; }
+}
+@media (max-width: 490px) {
+  .flight-paddle { gap: 0; }
+  .flight-paddle svg { width: 5.3vw; }
+  .flight-meta { gap: .35rem; font-size: .7rem; }
+}
+
+/* Native modal keeps the atlas still and returns focus to the route on exit. */
+html:has(#tourPlayer[open]) { overflow: hidden; }
+#tourPlayer {
+  --inset: clamp(1.2rem, 4vw, 3.8rem);
+  margin: auto; padding: 0; overflow: hidden;
+  color: var(--ink); width: min(1120px, 94vw); max-width: none; max-height: none;
+  border: 1px solid #554026; border-radius: var(--r-lg);
+  background: radial-gradient(ellipse at 75% 40%, #34220e, transparent 53%), #100d09;
+  box-shadow: 0 26px 90px #000b;
+}
+#tourPlayer::backdrop { background: rgb(5 4 2 / .88); }
+.player-layout {
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  height: min(760px, 92dvh);
+}
+.player-head {
+  display: flex; align-items: center; gap: 1.25rem;
+  padding: .9rem var(--inset); border-bottom: 1px solid var(--border);
+}
+#playerName { font-size: clamp(1.05rem, 2vw, 1.4rem); line-height: 1.2; }
+#playerCount { margin-left: auto; font: .84rem var(--font-mono); color: var(--gold); white-space: nowrap; }
+#playerClose {
+  border-radius: 50%; width: 42px; height: 42px; flex: none;
+  background: transparent; color: var(--ink); border: 1px solid var(--border-strong);
+}
+#playerClose:hover { background: var(--surface-raised); }
+.player-scene {
+  display: grid; grid-template-columns: 1fr 1fr; align-items: center;
+  gap: 1rem; padding: 1.25rem var(--inset);
+  overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y pinch-zoom;
+}
+.player-copy { min-width: 0; }
+#playerDate { font: clamp(1.5rem, 3.2vw, 2.8rem) var(--font-mono); color: var(--amber-bright); }
+.tasting #playerDate { font-size: clamp(.85rem, 1.4vw, 1.1rem); }
+#playerTitle { margin-top: 1rem; font-size: clamp(2.1rem, 4vw, 3.55rem); line-height: 1.1; }
+#playerText { color: var(--ink-muted); font-size: clamp(1rem, 1.45vw, 1.14rem); line-height: 1.65; }
+.player-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; }
+.player-actions button { min-height: 42px; background: none; color: var(--gold); border: 0; font-size: .92rem; }
+#playerBeer { display: flex; align-items: center; gap: .55rem; padding: 0; text-align: left; }
+#playerBeer::before {
+  content: ""; flex: none; width: 1rem; height: 1rem; border-radius: 4px;
+  border: 1px solid var(--copper); background: var(--beer);
+}
+#playerSave { padding-inline: .85rem; border: 1px solid var(--border-strong); border-radius: 99px; }
+#playerSave[aria-pressed=true] { border-color: var(--ruby); color: var(--ink); }
+.player-actions button:hover { color: var(--ink); }
+.player-world { position: relative; justify-self: center; width: min(100%, 56dvh); }
+.player-world canvas { width: 100%; aspect-ratio: 1; display: block; }
+#playerPlace {
+  --offset: 7%;
+  position: absolute; left: 50%; top: calc(50% + var(--offset)); transform: translateX(-50%);
+  background: #100d09ef; border: 1px solid #896434; color: var(--gold);
+  border-radius: 6px; padding: .28rem .7rem; font: .86rem var(--font-mono);
+  text-align: center; width: max-content; max-width: 85%;
+}
+#playerPlace.above { top: auto; bottom: calc(50% + var(--offset)); }
+.player-footer { padding: .25rem var(--inset) 1.65rem; }
+#playerRail { display: flex; gap: 4px; }
+#playerRail button {
+  position: relative; padding: 1.2rem 0 .45rem; flex: 1; min-width: 0;
+  color: var(--ink-muted); border: none; background: none;
+  font: .78rem var(--font-mono); min-height: 46px;
+}
+#playerRail button::before, #playerRail button::after {
+  content: ""; position: absolute; left: 0; top: .4rem;
+  height: 4px; width: 100%; border-radius: 3px; background: var(--border-strong);
+}
+#playerRail button::after { background: var(--amber-bright); transform-origin: left; transform: scaleX(var(--read)); }
+#playerRail button:is([aria-current=step], :hover) { color: var(--gold); }
+#playerRail button[aria-current=step]::before { background: #966129; }
+.player-controls { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 1rem; }
+#playerPrev { justify-self: start; }
+#playerNext { justify-self: end; }
+#playerPlay { background: none; color: var(--ink); white-space: pre; }
+#playerPlay:hover { color: var(--gold); }
+@media (max-width: 740px) {
+  #tourPlayer { width: 100%; border: 0; border-radius: 0; background-position: center; }
+  .player-layout { height: 100dvh; }
+  .player-head { padding-block: .6rem; gap: .75rem; }
+  .player-scene { display: flex; flex-direction: column; padding-block: .5rem; gap: .65rem; }
+  .player-world { width: min(72vw, 32dvh); order: -1; flex: none; }
+  #playerPlace { --offset: 12%; font-size: .72rem; }
+  .player-copy { width: 100%; max-width: 32rem; margin-block: auto; }
+  #playerTitle { font-size: clamp(1.7rem, 6vw, 2.2rem); margin-top: .5rem; }
+  #playerText { font-size: .98rem; margin-block: .7rem; }
+  .player-footer { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+  #playerRail button { font-size: 0; min-height: 32px; }
+  #playerRail button::before, #playerRail button::after { top: 50%; }
+  .player-controls { margin-top: .1rem; }
+  .player-controls .btn { padding: .5rem clamp(.35rem, 2.8vw, 1rem); font-size: .83rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #tourPlayer[open] { animation: player-open 320ms var(--ease-out); }
+  .flight-paddle svg { transition: transform 230ms var(--ease-out); }
+  .flight:hover .flight-paddle svg { transform: translateY(-4px); }
+  .flight:hover .flight-paddle svg:nth-child(even) { transition-delay: 50ms; }
+}
+@keyframes player-open { from { opacity: 0; transform: translateY(12px); } }
+
+.flight-paddle { width: fit-content; border-bottom: 2px solid #6c4926; padding-bottom: .3rem; }
+.player-world { aspect-ratio: 1; }
+.player-world [hidden] { display: none; }
+.player-chart svg { width: 100%; display: block; font-size: 19px; font-weight: 500; }
+#playerView {
+  position: absolute; bottom: 1%; right: 0;
+  background: #17130f; border: 1px solid #795629;
+  font-size: .86rem; padding: .6rem .9rem; color: var(--gold); border-radius: 22px;
+}
+#playerView:hover { border-color: var(--gold); }
+@media (max-width: 740px) {
+  #playerView { bottom: 0; right: -9%; padding: .48rem .7rem; font-size: .78rem; }
+  .player-copy { margin-block: 0; }
+  .player-scene { justify-content: safe center; gap: clamp(.65rem, 3dvh, 2rem); }
+}
+@media (max-height: 710px) and (max-width: 740px) {
+  #tourPlayer { --inset: 1rem; }
+  .player-world { width: min(65vw, 29dvh); }
+  .player-scene { gap: .45rem; }
+  #playerTitle { font-size: 1.5rem; }
+  #playerDate { font-size: 1.15rem; }
+  .tasting #playerDate { font-size: .85rem; }
+  #playerText { font-size: .91rem; line-height: 1.48; margin-block: .4rem; }
+  .player-actions { gap: .25rem .55rem; }
+  .player-actions button { min-height: 36px; font-size: .83rem; }
+  #playerView { bottom: 0; right: -20%; }
+  .player-footer { padding-bottom: max(.45rem, env(safe-area-inset-bottom)); }
+}

@@ -19,6 +19,7 @@ import (
 // asset is one embedded file, prepared once at startup.
 type asset struct {
 	body     []byte
+	br       []byte // production Brotli sidecar
 	gz       []byte // nil when compression would not help
 	ctype    string
 	version  string // short content hash, used as ?v= cache-buster
@@ -90,6 +91,9 @@ func newAssetServer(fsys fs.FS) (*assetServer, error) {
 	})
 
 	for _, p := range paths {
+		if strings.HasSuffix(p, ".br") {
+			continue
+		}
 		body := raw[p]
 		switch path.Ext(p) {
 		case ".html":
@@ -101,6 +105,7 @@ func newAssetServer(fsys fs.FS) (*assetServer, error) {
 		if err != nil {
 			return nil, err
 		}
+		a.br = raw[p+".br"]
 		s.files[p] = a
 	}
 	return s, nil
@@ -178,9 +183,14 @@ func (s *assetServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	body, etag := a.body, a.etag
-	if a.gz != nil {
+	if a.gz != nil || a.br != nil {
 		h.Add("Vary", "Accept-Encoding")
-		if acceptsGzip(r) {
+		br, gz := quality(r, "br"), quality(r, "gzip")
+		switch {
+		case a.br != nil && br > 0 && (a.gz == nil || br >= gz):
+			body, etag = a.br, `"`+a.version+`-br"`
+			h.Set("Content-Encoding", "br")
+		case a.gz != nil && gz > 0:
 			body, etag = a.gz, a.etagGzip
 			h.Set("Content-Encoding", "gzip")
 		}
@@ -197,10 +207,10 @@ func (s *assetServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Write(body)
 }
 
-func acceptsGzip(r *http.Request) bool {
+func quality(r *http.Request, coding string) float64 {
 	for _, part := range strings.Split(r.Header.Get("Accept-Encoding"), ",") {
 		enc, params, _ := strings.Cut(strings.TrimSpace(part), ";")
-		if strings.TrimSpace(enc) != "gzip" {
+		if !strings.EqualFold(strings.TrimSpace(enc), coding) {
 			continue
 		}
 		q := 1.0
@@ -209,9 +219,9 @@ func acceptsGzip(r *http.Request) bool {
 				q = f
 			}
 		}
-		return q > 0
+		return q
 	}
-	return false
+	return 0
 }
 
 func etagMatches(header, etag string) bool {

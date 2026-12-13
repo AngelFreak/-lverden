@@ -1,6 +1,6 @@
 # Ølverden — The Beer Atlas
 
-A stunning, fully interactive atlas of beer: **107 styles**, each with its birthplace, its numbers, and its story — connected across a taxonomy tree, a world map, and deep data you can dig into for hours.
+A stunning, fully interactive atlas of beer: **109 styles**, each with its birthplace, its numbers, and its story — connected across a taxonomy tree, a world map, and deep data you can dig into for hours.
 
 Built as a single self-contained Go binary. Dark amber-noir aesthetic, real SRM colour throughout, zero build step.
 
@@ -10,8 +10,8 @@ Built as a single self-contained Go binary. Dark amber-noir aesthetic, real SRM 
 
 ### Interactive Explorer
 - **Fuzzy search** with live suggestion cards (colour swatch, origin flag, ABV) — press `/` to focus
-- **The Beer Taxonomy Tree** — a full-width D3 horizontal dendrogram of all 107 styles across 8 families (root → family → group → style); nodes are SRM-coloured and sized by ABV; hover for a preview, click to dive in, and the path from the root lights up
-- **World of Origin map** — Leaflet dark map with origin orbs per nation (sized by style count), animated flight arcs, and layered SVG glass markers
+- **The Beer Taxonomy Tree** — a full-width D3 horizontal dendrogram of all 109 styles across 8 families (root → family → group → style); nodes are SRM-coloured and sized by ABV; hover for a preview, click to dive in, and the path from the root lights up
+- **World of Origin map** — Leaflet dark map with bundled [Natural Earth](https://www.naturalearthdata.com/) 1:50m country boundaries (public domain, coordinates rounded to three decimal places) with origin orbs per nation (sized by style count), animated flight arcs, and layered SVG glass markers
 - **Rich detail panel** — glassware illustration, ABV/IBU range bars, an accurate SRM colour ramp, a 6-axis flavour radar, full history, food pairings, related styles, and iconic commercial examples
 - **Everything is connected** — selecting a style anywhere (search, tree, map, chart, table, tour) lights it up everywhere else
 
@@ -22,17 +22,22 @@ Built as a single self-contained Go binary. Dark amber-noir aesthetic, real SRM 
 - **Compare** — pin 2–3 styles for a side-by-side breakdown
 
 ### Guided Walkthroughs
-Four cinematic tours that drive the map, tree, and detail for you, with a liquid-fill progress bar:
-- **13,000 Years of Beer** (9 stops) · **Lager vs Ale** (6) · **The Belgian Anomaly** (7) · **The IPA Revolution** (7)
+Nine bilingual tours run in a dedicated player. The ten chapters of **13,000 Years of Beer** follow historical locations on a rotating globe. The eight tasting routes follow the origins of each beer and offer an animated flavour comparison. Both views use the atlas dataset and share its passport.
+
+Choose a chapter, swipe, or use the arrow keys to navigate. Press P to pause or play and Escape to leave. Each stop lasts 15 seconds. Reduced motion starts the player in manual mode.
 
 ### Beerpedia
-Long-form articles on the history of beer, the lager/ale divide, wild fermentation, the Trappist tradition, the hop revolution, and reading beer by colour — plus a scrollable 13,000-year timeline and brewing-culture profiles.
+Long-form articles on the history of beer, the lager/ale divide, wild fermentation, the Trappist tradition, the hop revolution, and reading beer by colour — plus a 26-event timeline with a slider and five era shortcuts. The animated brewing-culture viewer covers 18 traditions and breweries, each with a technique, hop and malt view. The ingredients are illustrative style examples. The animation can be paused and starts still when reduced motion is enabled.
+
+Ingredient references include the [BJCP style guidelines](https://www.bjcp.org/style/2021/), the British Hop Association’s [Fuggle](https://www.britishhops.org.uk/varieties/fuggle/) and [East Kent Goldings](https://www.britishhops.org.uk/varieties/east-kent-goldings/) profiles and [Yakima Chief’s Cascade profile](https://www.yakimachief.com/variety/cascade).
 
 ### My Journey
 Collect styles into a personal **passport** of ruby stamps that persists in your browser and pins your finds on the world map. Copy your journey as a shareable list.
 
 ### Untappd
-Every style links to curated iconic examples with **Untappd** ratings and a "browse all" search link. Ratings are static, curated snapshots — no live API, so nothing ever breaks.
+Every style links to curated iconic examples with **Untappd** ratings and a "browse all" search link. Ratings are static snapshots. The passport imports Untappd check-in CSV files locally. It matches beer_type, beer_style or style columns against known style names and aliases. Only confirmed style IDs are saved. Unmatched rows are counted and skipped.
+
+Danish is the default language. The header switch remembers the language in local storage. Use `?lang=en` or `?lang=da` for direct links. The Danish edition includes shorter articles and style histories. International style names and IDs are shared across languages.
 
 ## Run
 
@@ -53,7 +58,8 @@ go run main.go
 
 - **Go** + `go:embed` (serves the whole `web/` directory from one binary)
 - **D3 7.9.2** (tree + charts) and **Leaflet 1.9.4** (map), vendored in `web/vendor/` — no CDNs, no CSS framework
-- The Go server fingerprints asset URLs (`?v=<hash>`), gzips text and answers revalidation with 304s, so repeat visits cost one request
+- The Go server fingerprints asset URLs (`?v=<hash>`), negotiates Brotli or gzip and answers revalidation with 304s
+- The Docker build runs `optimize.py` on a copy of the site. It subsets the fonts, bundles and minifies app scripts and styles, and precompresses JavaScript, SVG and map data with Brotli.
 - Pure vanilla JS, modular; custom SVG glassware and SRM colour engine — no heavy viz frameworks
 - Fonts: Young Serif (display), Schibsted Grotesk (UI), Spline Sans Mono (data), self-hosted in `web/fonts/` (OFL)
 - Fully responsive, keyboard-navigable, and `prefers-reduced-motion` aware
@@ -69,7 +75,7 @@ Run `node scripts/validate-data.js` to validate the dataset (schema completeness
 ## Tests
 
 - `go test ./...` — asset server: fingerprinting, caching headers, gzip, 304s, and that every reference in the embedded `index.html` resolves.
-- `python3 scripts/smoke_test.py http://localhost:8080` — drives the running site in Chrome (Playwright) under the production CSP from the Caddyfile: no third-party requests besides map tiles, no console errors, selection sync, every Deep Data view renders, nav reachable and no overflow at 1440/1024/768/390, lazy map + tours. Set `PLAYWRIGHT_CHROME=/usr/bin/google-chrome` to use system Chrome.
+- `python3 scripts/smoke_test.py http://localhost:8080` — drives the running site in Chrome (Playwright) under the production CSP from the Caddyfile: no third-party requests, no console errors, selection sync, every Deep Data view renders, nav reachable and no overflow at 1440/1024/768/390, lazy map + tours. Set `PLAYWRIGHT_CHROME=/usr/bin/google-chrome` to use system Chrome.
 
 ## Architecture
 
@@ -87,7 +93,8 @@ web/
   js/tree.js            # D3 radial taxonomy
   js/map.js             # Leaflet world map
   js/datadig.js         # charts, table, compare
-  js/tours.js           # walkthrough engine, articles, onboarding
+  js/tours.js           # tour list, articles, onboarding
+  js/tour-player.js     # globe, flavour profiles and playback
   js/journey.js         # passport (localStorage)
   js/boot.js            # hero, keyboard, scroll-spy, init
 ```

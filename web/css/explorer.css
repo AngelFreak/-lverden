@@ -48,7 +48,7 @@
 .search-box:focus-within { border-color: var(--copper); box-shadow: var(--glow-amber); }
 .search-box svg { width: 18px; height: 18px; color: var(--ink-dim); flex: none; }
 .search-box input {
-  flex: 1; background: none; border: 0; outline: none;
+  min-width: 0; flex: 1; background: none; border: 0; outline: none;
   color: var(--ink); font-size: 1rem; font-family: var(--font-ui);
   min-height: 34px;
 }
@@ -321,7 +321,6 @@
 }
 .leaflet-container { background: var(--bg-deep); font-family: var(--font-ui); }
 /* Aged-paper filter on dark tiles */
-.leaflet-tile-pane { filter: saturate(0.75) brightness(0.9) sepia(0.12); }
 .leaflet-control-zoom a {
   background: var(--surface) !important; color: var(--ink) !important;
   border-color: var(--border) !important;
@@ -392,33 +391,6 @@
 }
 .map-legend .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 0.3rem; }
 
-/* Tour focus ring — makes the map or beer style card (detail) pop during guided steps */
-.tour-focus {
-  position: relative;
-  z-index: 2;
-  animation: tour-focus-ring 1.4s ease-out forwards;
-}
-.tour-focus::after {
-  content: "";
-  position: absolute;
-  inset: -4px;
-  border: 2px solid var(--gold);
-  border-radius: var(--r-lg);
-  opacity: 0.85;
-  pointer-events: none;
-  animation: tour-focus-fade 1.4s ease-out forwards;
-}
-@keyframes tour-focus-ring {
-  0% { transform: scale(0.985); }
-  40% { transform: scale(1.01); }
-  100% { transform: scale(1); }
-}
-@keyframes tour-focus-fade {
-  0% { opacity: 0.9; }
-  70% { opacity: 0.85; }
-  100% { opacity: 0; }
-}
-
 /* -------------------------------------------------------------------------- */
 /* Detail panel                                                               */
 /* -------------------------------------------------------------------------- */
@@ -478,8 +450,9 @@
     gap: 1.2rem 1.5rem;
   }
 }
-.detail-top { grid-area: top; display: flex; gap: 1rem; align-items: flex-start; }
-.detail-glass { width: 62px; height: 92px; flex: none; filter: drop-shadow(0 10px 16px rgb(0 0 0 / 0.5)); }
+.detail-top { grid-area: top; display: flex; gap: 1rem; align-items: center; }
+.detail-glass svg { width: 100%; height: auto; display: block; }
+.detail-glass { width: clamp(70px, 10vw, 122px); flex: none; filter: drop-shadow(0 10px 16px rgb(0 0 0 / 0.5)); }
 .detail-title-wrap { flex: 1; min-width: 0; }
 .detail-family-tag {
   display: inline-flex; align-items: center; gap: 0.4rem;
@@ -665,25 +638,6 @@ table.data-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
 .article-card .ac-dek { margin-top: 0.5rem; color: var(--ink-muted); font-size: 0.9rem; line-height: 1.5; }
 .article-card .ac-more { margin-top: 0.9rem; color: var(--amber); font-size: 0.82rem; font-weight: 500; }
 
-.timeline-scroll { display: flex; gap: 1rem; overflow-x: auto; padding: 1rem 0 1.5rem; scroll-snap-type: x mandatory; }
-.timeline-event {
-  scroll-snap-align: start;
-  flex: none; width: 260px;
-  padding: 1.1rem; border-radius: var(--r-md);
-  background: var(--surface); border: 1px solid var(--border);
-  position: relative;
-}
-.timeline-event .te-year { font-family: var(--font-mono); font-size: 1.1rem; color: var(--gold); font-weight: 600; }
-.timeline-event .te-label { font-family: var(--font-display); font-size: 1.05rem; margin-top: 0.3rem; }
-.timeline-event .te-text { margin-top: 0.5rem; font-size: 0.82rem; color: var(--ink-muted); line-height: 1.5; }
-
-/* Region cards */
-.region-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
-.region-card { padding: 1.2rem; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--border); }
-.region-card h4 { font-family: var(--font-display); font-size: 1.15rem; display: flex; align-items: center; gap: 0.5rem; }
-.region-card p { margin-top: 0.5rem; color: var(--ink-muted); font-size: 0.88rem; line-height: 1.55; }
-.region-card .rc-flag { font-size: 1.3rem; }
-
 /* -------------------------------------------------------------------------- */
 /* Overlays (tour, article modal) — permitted glass surface #2                */
 /* -------------------------------------------------------------------------- */
@@ -723,142 +677,6 @@ table.data-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
   color: var(--ink-muted); font-size: 1.1rem; display: grid; place-items: center;
 }
 .modal-close:hover { color: var(--ink); border-color: var(--border-strong); }
-
-/* ==========================================================================
-   Guided tour — docked side rail (desktop) / bottom sheet (mobile).
-   --tour-accent is set per-tour (family colour) in JS.
-   ========================================================================== */
-.tour {
-  --tour-accent: #E9B84A;
-  position: fixed; z-index: var(--z-overlay);
-  top: 62px; right: 0; bottom: 0;
-  width: 384px; max-width: 92vw;
-  display: flex; flex-direction: column;
-  background:
-    radial-gradient(120% 40% at 100% 0%, color-mix(in oklab, var(--tour-accent) 16%, transparent), transparent 70%),
-    oklch(0.15 0.012 75 / 0.98);
-  backdrop-filter: blur(18px) saturate(1.2);
-  border-left: 1px solid color-mix(in oklab, var(--tour-accent) 40%, var(--border-strong));
-  box-shadow: -24px 0 60px -30px rgb(0 0 0 / 0.9);
-  padding: 1.1rem 1.35rem 1.2rem;
-  transform: translateX(100%);
-  opacity: 0; visibility: hidden; pointer-events: none;
-  transition: transform var(--dur-slow) var(--ease-out-expo),
-              opacity var(--dur) var(--ease-out),
-              visibility 0s linear var(--dur);
-}
-.tour.show {
-  transform: translateX(0);
-  opacity: 1; visibility: visible; pointer-events: auto;
-  transition: transform var(--dur-slow) var(--ease-out-expo),
-              opacity var(--dur) var(--ease-out);
-}
-/* When a tour is active, shift the explorer's content out of the rail's column.
-   The base .wrap is width-capped + centered; in tour mode we cap its width to the
-   space left of the 384px rail (+ a gutter) and centre it within that space. */
-@media (min-width: 861px) {
-  body.tour-mode #explorer .wrap {
-    width: min(1240px, 100vw - 3rem - 400px);
-    margin-left: max(1.5rem, calc((100vw - 400px - min(1240px, 100vw - 3rem - 400px)) / 2));
-    margin-right: 0;
-  }
-}
-#explorer .wrap { transition: width var(--dur-slow) var(--ease-out-expo), margin var(--dur-slow) var(--ease-out-expo); }
-
-/* head */
-.tour-head { display: flex; align-items: center; gap: 0.55rem; }
-.tour-head .t-icon { font-size: 1.3rem; }
-.tour-head .t-title {
-  font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.12em;
-  text-transform: uppercase; color: var(--tour-accent);
-}
-.tour-x {
-  margin-left: auto; width: 30px; height: 30px; border-radius: 50%;
-  background: oklch(0.22 0.014 75 / 0.6); border: 1px solid var(--border);
-  color: var(--ink-muted); font-size: 0.85rem; cursor: pointer;
-  display: grid; place-items: center; flex: none;
-}
-.tour-x:hover { color: var(--ink); border-color: var(--border-strong); }
-
-/* progress + dots */
-.tour-progress { height: 5px; border-radius: 3px; background: var(--border); margin: 0.9rem 0 0.6rem; overflow: hidden; }
-.tour-fill {
-  height: 100%; border-radius: 3px;
-  background: linear-gradient(90deg, color-mix(in oklab, var(--tour-accent) 55%, var(--copper)), var(--tour-accent));
-  transition: width var(--dur-slow) var(--ease-out);
-}
-.tour-dots { display: flex; align-items: center; gap: 0.35rem; margin-bottom: 0.4rem; }
-.tour-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border-strong); transition: all var(--dur-fast); }
-.tour-dot.done { background: color-mix(in oklab, var(--tour-accent) 60%, var(--ink-dim)); }
-.tour-dot.on { background: var(--tour-accent); transform: scale(1.5); box-shadow: 0 0 0 3px color-mix(in oklab, var(--tour-accent) 25%, transparent); }
-.tour-count { margin-left: auto; font-family: var(--font-mono); font-size: 0.72rem; color: var(--ink-dim); }
-
-/* scrollable step body */
-.tour-body { flex: 1; overflow-y: auto; padding-top: 0.4rem; }
-.tour-body.tour-enter { opacity: 0; transform: translateY(10px); }
-.tour-body { opacity: 1; transform: translateY(0); transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out-expo); }
-
-.tour-glass {
-  display: flex; justify-content: center; margin: 0.2rem 0 0.6rem;
-  filter: drop-shadow(0 12px 22px rgb(0 0 0 / 0.55));
-}
-.tour-glass svg { animation: tourGlassIn var(--dur-slow) var(--ease-out-expo); }
-@keyframes tourGlassIn { from { opacity: 0; transform: translateY(14px) scale(0.94); } to { opacity: 1; transform: none; } }
-
-.tour-stepname { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.1; text-align: center; text-wrap: balance; }
-.tour-style { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0.45rem; flex-wrap: wrap; }
-.tour-style-name { font-size: 0.9rem; color: var(--tour-accent); font-weight: 600; }
-.tour-style-origin { font-size: 0.8rem; color: var(--ink-dim); }
-.tour-text { margin-top: 0.8rem; color: var(--ink-muted); font-size: 0.94rem; line-height: 1.6; }
-
-/* inline mini stats + radar */
-.tour-mini {
-  margin-top: 1rem; display: flex; gap: 0.9rem; align-items: center;
-  padding: 0.8rem; border-radius: var(--r-md);
-  background: oklch(0.12 0.008 75 / 0.6); border: 1px solid var(--border);
-}
-.tour-stats { flex: 1; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
-.ts-row { display: flex; align-items: center; gap: 0.5rem; }
-.ts-k { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); width: 26px; flex: none; }
-.ts-track { position: relative; flex: 1; height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
-.ts-fill { position: absolute; top: 0; height: 100%; border-radius: 3px; }
-.ts-fill.abv { background: linear-gradient(90deg, var(--copper), var(--amber-bright)); }
-.ts-fill.ibu { background: linear-gradient(90deg, oklch(0.5 0.13 140), oklch(0.7 0.16 135)); }
-.ts-swatch { width: 22px; height: 12px; border-radius: 3px; flex: 1; box-shadow: 0 0 0 1px oklch(0.5 0.02 75 / 0.4) inset; }
-.ts-v { font-family: var(--font-mono); font-size: 0.72rem; color: var(--gold); white-space: nowrap; }
-.tour-radar { width: 84px; height: 84px; flex: none; }
-
-.tour-view-hint {
-  display: block; margin-top: 0.9rem; text-align: center;
-  font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.04em;
-  padding: 0.35rem 0.6rem; border-radius: 999px;
-  background: color-mix(in oklab, var(--tour-accent) 12%, transparent);
-  border: 1px solid color-mix(in oklab, var(--tour-accent) 35%, var(--border));
-  color: var(--tour-accent);
-}
-
-/* controls */
-.tour-controls { display: flex; align-items: center; gap: 0.6rem; margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid var(--border); }
-.tour-controls .spacer { flex: 1; }
-.tour-controls .btn-primary {
-  background: linear-gradient(180deg, color-mix(in oklab, var(--tour-accent) 85%, white 8%), var(--tour-accent));
-  color: oklch(0.16 0.03 60);
-}
-
-/* mobile: dock to the bottom as a sheet; don't shrink the content column */
-@media (max-width: 860px) {
-  .tour {
-    top: auto; right: 0; left: 0; bottom: 0; width: auto; max-width: none;
-    max-height: 72vh; border-left: 0;
-    border-top: 1px solid color-mix(in oklab, var(--tour-accent) 40%, var(--border-strong));
-    border-radius: var(--r-xl) var(--r-xl) 0 0;
-    transform: translateY(100%);
-    box-shadow: 0 -24px 60px -30px rgb(0 0 0 / 0.9);
-  }
-  .tour.show { transform: translateY(0); }
-  .tour-glass svg { width: 60px; height: 90px; }
-  .tour-stepname { font-size: 1.3rem; }
-}
 
 /* Onboarding coach marks */
 .coach {
@@ -984,39 +802,6 @@ table.data-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
 }
 
 /* -------------------------------------------------------------------------- */
-/* Tours — a list of tasting flights; each paddle holds the tour's real glasses */
-/* -------------------------------------------------------------------------- */
-.flight-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); column-gap: 2rem; border-top: 1px solid var(--border); }
-.flight {
-  all: unset; box-sizing: border-box; cursor: pointer;
-  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1.2rem;
-  padding: 1.1rem 0.4rem; border-bottom: 1px solid var(--border);
-  transition: background var(--dur-fast) var(--ease-out);
-}
-.flight:hover { background: oklch(0.17 0.012 75 / 0.6); }
-.flight:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; border-radius: 6px; }
-.flight-paddle {
-  display: flex; align-items: flex-end; gap: 1px; padding: 0 0.35rem 0.3rem;
-  border-bottom: 3px solid oklch(0.42 0.06 60); /* the wooden paddle */
-  min-width: 152px;
-}
-.flight-paddle svg { flex: none; transition: transform var(--dur) var(--ease-out); }
-.flight:hover .flight-paddle svg { transform: translateY(-3px); }
-.flight:hover .flight-paddle svg:nth-child(2n) { transition-delay: 40ms; }
-.flight-text { display: grid; gap: 0.25rem; min-width: 0; }
-.flight-title { font-family: var(--font-display); font-size: 1.2rem; color: var(--ink); }
-.flight-blurb { color: var(--ink-muted); font-size: 0.88rem; line-height: 1.5; }
-.flight-meta { font-family: var(--font-mono); font-size: 0.75rem; color: var(--amber); white-space: nowrap; }
-@media (max-width: 560px) {
-  .flight { grid-template-columns: 1fr auto; }
-  .flight-paddle { grid-column: 1 / -1; justify-self: start; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .flight-paddle svg { transition: none; }
-  .flight:hover .flight-paddle svg { transform: none; }
-}
-
-/* -------------------------------------------------------------------------- */
 /* Deep Data charts                                                           */
 /* -------------------------------------------------------------------------- */
 .chart-modes { display: inline-flex; gap: 2px; padding: 2px; margin-bottom: 0.9rem; border: 1px solid var(--border); border-radius: 999px; }
@@ -1038,3 +823,31 @@ table.data-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
 .chart-svg .unit:hover { stroke: var(--gold); stroke-width: 2px; }
 .range-box:focus-visible { outline: none; stroke: var(--gold); stroke-width: 2px; stroke-opacity: 1; }
 .chart-caption em { font-style: normal; color: var(--ink); }
+
+#map .country-name {
+  text-align: center;
+  font-size: .75rem;
+  color: #e5d6c1;
+  text-shadow: 0 1px 3px #000;
+  pointer-events: none;
+}
+#map .leaflet-control-attribution { background: var(--surface); color: var(--ink-muted); }
+#map .leaflet-control-attribution a { color: var(--gold); }
+.area-map .panel-head, .journey-head { flex-wrap: wrap; }
+
+/* Leaflet uses z-index up to 1000 internally. Keep its controls under the sticky nav. */
+.area-map { isolation: isolate; }
+#detailPanel { scroll-margin-top: 1rem; }
+
+.import-panel { padding: 1rem; margin-bottom: 1rem; border: 1px solid var(--border); border-radius: var(--r-md); }
+.import-panel summary, .import-panel a { cursor: pointer; color: var(--gold); }
+.import-panel input[type=file] { display: block; margin-top: 1rem; max-width: 100%; }
+.import-panel input::file-selector-button { padding: .5rem; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); cursor: pointer; }
+#importPreview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); margin-bottom: 1rem; }
+#importPreview label { padding-block: .4rem; cursor: pointer; }
+#importConfirm[hidden] { display: none; }
+.map-legend { bottom: 24px; pointer-events: none; }
+@media (max-width: 640px) {
+  .map-hint { display: none; }
+  .map-legend { left: 10px; right: auto; }
+}

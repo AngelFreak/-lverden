@@ -19,7 +19,6 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 CSP = re.search(r'Content-Security-Policy "([^"]+)"', (ROOT / "Caddyfile").read_text()).group(1)
-ALLOWED_THIRD_PARTY = re.compile(r"^[a-d]\.basemaps\.cartocdn\.com$")
 WIDTHS = [(1440, 900), (1024, 768), (768, 1024), (390, 844)]
 
 failures = []
@@ -57,8 +56,8 @@ def main(base):
             page.goto(base, wait_until="networkidle")
             page.wait_for_timeout(500)
 
-            third = sorted(x for x in hosts if x and x != host and not ALLOWED_THIRD_PARTY.match(x))
-            check(not third, f"no third-party hosts besides map tiles (saw {third})")
+            third = sorted(x for x in hosts if x and x != host)
+            check(not third, f"no third-party hosts (saw {third})")
             check(not errors, f"no console errors or CSP violations (saw {errors[:3]})")
             check(page.evaluate("typeof d3 === 'object' && typeof L === 'object'"), "D3 and Leaflet loaded")
             # fonts.check() is true when no @font-face matches at all, so look for real loaded faces.
@@ -82,16 +81,51 @@ def main(base):
             }""")
             check(reachable, "every section reachable from the header nav")
 
+            check(page.locator("html").get_attribute("lang") == "da" and
+                  page.locator("[data-surprise]").inner_text().strip() == "Overrask mig", "Danish by default")
+            page.click("[data-surprise]")
+            page.wait_for_function("""() => {
+                const heading = document.querySelector('#detailContent h3');
+                if (!heading) return false;
+                const r = heading.getBoundingClientRect();
+                return r.top >= document.querySelector('header').offsetHeight && r.bottom < innerHeight;
+            }""", timeout=6000)
+            page.wait_for_timeout(600)
+            check(page.evaluate("""() => {
+                const heading = document.querySelector('#detailContent h3');
+                const r = heading.getBoundingClientRect();
+                return heading.textContent === OL.byId[OL.state.selectedId].name &&
+                    r.top >= document.querySelector('header').offsetHeight && r.bottom < innerHeight;
+            }"""), "Surprise me lands on the selected beer below the header")
+            page.click("[data-fly-map]")
+            page.wait_for_selector("#map .country-border", state="attached", timeout=8000)
+            page.wait_for_timeout(1100)
+            check(page.locator("#map .country-border").count() > 150 and
+                  page.locator("#map .leaflet-tile").count() == 0, "local map geometry loaded")
+            check(page.evaluate("""() => {
+                const m = document.querySelector('#map');
+                window.scrollBy({top:m.getBoundingClientRect().top, behavior:'instant'});
+                const r = m.getBoundingClientRect();
+                return !!document.elementFromPoint(r.left + 23, 24).closest('header');
+            }"""), "sticky header stays above Leaflet controls")
+            check(not (hosts - {host}) and not errors, f"local assets only, no errors ({errors[:3]})")
+
             if w == 1440:
-                # The map starts lazily; it must exist once scrolled near.
-                page.evaluate("document.getElementById('map').scrollIntoView({block:'center'})")
-                try:  # wait for Leaflet itself, not tiles: tiles need the network
-                    page.wait_for_selector('#map.leaflet-container', state='attached', timeout=8000)
-                    started = True
-                except Exception:
-                    started = False
-                check(started, "map initializes when scrolled into view")
-                page.evaluate("scrollTo(0,0)")
+                page.click(".import-panel summary")
+                page.set_input_files("#checkins", {
+                    "name": "checkins.csv", "mimeType": "text/csv",
+                    "buffer": b'beer_name,beer_type\n"A, B",IPA - American\nC,IPA - American\nD,Unknown\nE,Belgian Tripel'
+                })
+                page.wait_for_selector("#importPreview input")
+                check(page.locator("#importPreview input").count() == 2 and
+                      not page.evaluate("OL.state.journey.length"), "import previews distinct known styles before saving")
+                page.uncheck('#importPreview input[value="belgian-tripel"]')
+                page.click("#importConfirm")
+                check(page.evaluate("OL.state.journey") == ["american-ipa"], "only confirmed styles imported")
+                page.click("#language")
+                page.wait_for_selector('html[lang="en"]', state="attached")
+                check(page.locator("[data-surprise]").inner_text().strip() == "Surprise me" and
+                      page.evaluate("OL.state.journey") == ["american-ipa"], "English toggle preserves the passport")
 
                 # Selection sync: search -> pick -> detail + chart + tree reflect it.
                 page.fill("#searchInput", "tripel")
@@ -143,23 +177,77 @@ def main(base):
                 check(not errors, f"no errors after interaction (saw {errors[:3]})")
             page.close()
 
-        # A guided tour started from the top of a fresh page must still drive the map.
-        print("\ntour from a cold page")
+        # The tour owns its globe. It must not move or resize the underlying explorer.
+        print("\nGuided tours")
         page = browser.new_page(viewport={"width": 1440, "height": 900})
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.add_init_script("localStorage.setItem('olverden.onboarded.v2','1')")
+        page.route(re.compile(r".*/$"), with_csp)
         page.goto(base, wait_until="networkidle")
-        check(not page.evaluate("!!document.querySelector('#map.leaflet-container')"), "map not started before it is needed")
-        page.click("header [data-tour-open]")
-        for _ in range(3):
-            page.wait_for_timeout(900)
-            nxt = page.query_selector("#tourNext")
-            if nxt:
-                nxt.click()
-        page.wait_for_timeout(1500)
-        check(page.evaluate("!!document.querySelector('#map.leaflet-container .leaflet-marker-icon, #map.leaflet-container path.leaflet-interactive')"),
-              "tour leaves the map started with markers")
+        check(not page.locator("#map.leaflet-container").count(), "map starts lazily")
+        with page.expect_response("**/countries-50m.json") as geo:
+            page.click("header [data-tour-open]")
+        check(geo.value.ok and page.locator("#tourPlayer").is_visible(), "history opens with local geography")
+        page.click("#playerPlay")
+        check("Afspil" in page.inner_text("#playerPlay"), "autoplay pauses")
+        page.keyboard.press("ArrowRight")
+        check(page.inner_text("#playerPlace") == "Nildalen", "keyboard advances the history route")
+        page.click("#playerRail button:nth-child(8)")
+        check(page.inner_text("#playerPlace") == "København" and page.inner_text("#playerDate") == "1883",
+              "chapter selection reaches Carlsberg")
+        page.click("#playerSave")
+        check(page.evaluate("OL.inJourney('carlsberg-lager')"), "tour saves to the passport")
+        page.keyboard.press("Escape")
+        check(page.evaluate("scrollY === 0 && document.activeElement.matches('header [data-tour-open]')"),
+              "closing returns focus without moving the page")
+        page.emulate_media(reduced_motion="reduce")
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.focus("#eraSlider")
+        page.keyboard.press("End")
+        check(page.inner_text("#eraYear") == "2020" and page.is_disabled("#eraNext"), "timeline reaches its final event")
+        page.click("#eraPeriods button:first-child")
+        check(page.is_disabled("#eraBack"), "timeline returns to antiquity")
+        page.select_option("#cultureSelect", "3")
+        check(page.inner_text("#cultureSubject") == "Malt over bøgerøg", "Bamberg opens the smoking kiln")
+        check(page.locator("#cultureArt.paused").count() == 1, "brewing scenes respect reduced motion")
+        page.click("#cultureMotion")
+        check(page.evaluate("""() => document.querySelector('#cultureArt .brew-smoke').getAnimations()
+            .some(a => a.playState === 'running' && a.effect.getTiming().duration > 100)"""),
+            "manual play starts the smoke animation")
+        page.click("#cultureMotion")
+        check(page.evaluate("""() => {
+            const select = document.getElementById('cultureSelect');
+            const seen = new Set();
+            for (const tab of document.querySelectorAll('[data-topic]')) {
+                tab.click();
+                for (let i=0; i<select.length; ++i) {
+                    select.selectedIndex = i;
+                    select.dispatchEvent(new Event('change'));
+                    const glass = document.querySelector('#cultureArt .beer-glass');
+                    if (!glass || !glass.querySelector('clipPath') ||
+                        !document.getElementById('cultureSubject').textContent) return false;
+                    seen.add(glass.querySelector('clipPath').id);
+                }
+            }
+            return seen.size === 54 && document.documentElement.scrollWidth <= innerWidth;
+        }"""), "all 54 brewing views render on mobile with unique glass IDs")
+        page.click("#cultureBeer")
+        check(page.evaluate("OL.state.selectedId === 'lambic'"), "culture opens the associated beer")
+        for route in page.locator(".flight").all():
+            route.click()
+            route_id = route.get_attribute("data-tour-open")
+            check("Afspil" in page.inner_text("#playerPlay"), route_id + " starts paused with reduced motion")
+            if route_id != "history":
+                page.click("#playerView")
+                profile = page.locator(".player-chart svg")
+                initial = profile.get_attribute("aria-label")
+                page.click("#playerNext")
+                check(profile.get_attribute("aria-label") != initial and
+                      profile.get_attribute("aria-label").startswith(page.inner_text("#playerTitle")),
+                      route_id + " updates its flavour profile")
+            page.click("#playerRail button:last-child")
+            page.click("#playerNext")
+            check(not page.locator("#tourPlayer").is_visible(), route_id + " finishes")
         check(not errors, f"tour runs without errors (saw {errors[:3]})")
         page.close()
         browser.close()

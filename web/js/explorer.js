@@ -38,7 +38,7 @@
     currentMatches = matches;
     activeIdx = -1;
     if (!matches.length) {
-      sugBox.innerHTML = '<div class="search-empty">No styles match. Try “stout”, “Belgium”, or “hoppy”.</div>';
+      sugBox.innerHTML = '<div class="search-empty">' + OLText("No styles match. Try “stout”, “Belgium”, or “hoppy”.") + '</div>';
       sugBox.classList.remove("hidden");
       input.setAttribute("aria-expanded", "true");
       return;
@@ -126,7 +126,7 @@
   var RANGES = [
     { key: "abv", label: "ABV", min: 0, max: 15, step: 0.5, unit: "%" },
     { key: "ibu", label: "IBU", min: 0, max: 120, step: 5, unit: "" },
-    { key: "srm", label: "SRM (colour)", min: 0, max: 45, step: 1, unit: "" }
+    { key: "srm", label: OLText("SRM (colour)"), min: 0, max: 45, step: 1, unit: "" }
   ];
   var rangeState = {};
   RANGES.forEach(function (r) {
@@ -134,7 +134,7 @@
     var g = document.createElement("div");
     g.className = "range-group";
     g.innerHTML =
-      '<div class="rg-head"><span>' + r.label + '</span><span class="rg-val" id="rgval-' + r.key + '">all</span></div>' +
+      '<div class="rg-head"><span>' + r.label + '</span><span class="rg-val" id="rgval-' + r.key + '"> ' + OLText("all") + '</span></div>' +
       '<div class="dual-range" data-key="' + r.key + '">' +
         '<div class="track"></div><div class="track-fill" id="fill-' + r.key + '"></div>' +
         '<input type="range" min="' + r.min + '" max="' + r.max + '" step="' + r.step + '" value="' + r.min + '" data-b="lo" aria-label="' + r.label + ' minimum">' +
@@ -149,7 +149,7 @@
       if (a > b) { if (this === lo) a = b; else b = a; lo.value = a; hi.value = b; }
       rangeState[r.key] = [a, b];
       var isAll = (a === r.min && b === r.max);
-      document.getElementById("rgval-" + r.key).textContent = isAll ? "all" :
+      document.getElementById("rgval-" + r.key).textContent = isAll ? OLText("all") :
         (r.key === "abv" ? a + "–" + b + r.unit : a + "–" + b + r.unit);
       var fill = document.getElementById("fill-" + r.key);
       var pctA = (a - r.min) / (r.max - r.min) * 100;
@@ -182,7 +182,7 @@
   // React to filter changes: update count + reset UI on clear
   OL.on("filters", function () {
     var n = OL.filteredStyles().length;
-    resultCount.innerHTML = '<b>' + n + '</b> of ' + D.styles.length + ' styles';
+    resultCount.innerHTML = '<b>' + n + '</b>' + OLText(" of ") + D.styles.length + OLText(" styles");
     // sync family chip pressed states
     famRow.querySelectorAll(".chip").forEach(function (chip) {
       var on = OL.state.filters.families.has(chip.dataset.family);
@@ -198,7 +198,7 @@
       var inputs = g.querySelectorAll("input[type=range]");
       inputs[0].value = r.min; inputs[1].value = r.max;
       rangeState[r.key] = [r.min, r.max];
-      document.getElementById("rgval-" + r.key).textContent = "all";
+      document.getElementById("rgval-" + r.key).textContent = OLText("all");
       var fill = document.getElementById("fill-" + r.key);
       fill.style.left = "0%"; fill.style.width = "100%";
     });
@@ -225,7 +225,7 @@
     for (var i = 1; i <= 45; i += 2) stops.push(OL.srm(i) + " " + ((i - 1) / 44 * 100) + "%");
     var loPct = (range[0]) / 45 * 100, hiPct = (range[1]) / 45 * 100;
     var mid = (range[0] + range[1]) / 2;
-    return '<div class="srm-ramp"><div class="rl"><span>Colour · SRM</span><span class="rv">' + OL.fmtRange(range, "", 1) + '</span></div>' +
+    return '<div class="srm-ramp"><div class="rl"><span>' + OLText("Colour · SRM") + '</span><span class="rv">' + OL.fmtRange(range, "", 1) + '</span></div>' +
       '<div class="srm-scale" style="background:linear-gradient(90deg,' + stops.join(",") + ')">' +
       '<div class="srm-marker" style="left:' + (mid / 45 * 100) + '%"></div>' +
       '</div></div>';
@@ -233,30 +233,30 @@
 
   // Serving guidance: temperature (°C + °F) and glassware.
   var GLASS_NAMES = {
-    pilsner: "Pilsner glass", willi: "Willi Becher", weizen: "Weizen glass",
-    pint: "Pint glass", nonic: "Nonic pint", shaker: "Shaker pint",
-    chalice: "Chalice", tulip: "Tulip", snifter: "Snifter", teku: "Teku",
-    stange: "Stange", flute: "Flute", thistle: "Thistle glass",
-    tumbler: "Tumbler", ipa: "IPA glass"
+    pilsner: OLText("Pilsner glass"), willi: "Willi Becher", weizen: OLText("Weizen glass"),
+    pint: OLText("Pint glass"), nonic: "Nonic pint", shaker: "Shaker pint",
+    chalice: OLText("Chalice"), tulip: OLText("Tulip"), snifter: OLText("Snifter"), teku: "Teku",
+    stange: "Stange", flute: OLText("Flute"), thistle: OLText("Thistle glass"),
+    tumbler: "Tumbler", ipa: OLText("IPA glass")
   };
   function serveRow(style) {
     var c = style.servingC;
     var parts = [];
     if (c && c.length === 2) {
       var f = [Math.round(c[0] * 9 / 5 + 32), Math.round(c[1] * 9 / 5 + 32)];
-      parts.push('<span class="serve-item"><span class="serve-k">Serve</span> ' + c[0] + '–' + c[1] + '°C · ' + f[0] + '–' + f[1] + '°F</span>');
+      parts.push('<span class="serve-item"><span class="serve-k">' + OLText("Serve") + '</span> ' + c[0] + '–' + c[1] + '°C · ' + f[0] + '–' + f[1] + '°F</span>');
     }
     var gname = GLASS_NAMES[style.glass];
-    if (gname) parts.push('<span class="serve-item"><span class="serve-k">Glass</span> ' + gname + '</span>');
+    if (gname) parts.push('<span class="serve-item"><span class="serve-k">' + OLText("Glass") + '</span> ' + gname + '</span>');
     if (!parts.length) return "";
     return '<div class="serve-row">' + parts.join("") + '</div>';
   }
 
   function flavorRadar(flavor) {
     var axes = [
-      { k: "malt", label: "Malt" }, { k: "hop", label: "Hop" },
-      { k: "bitter", label: "Bitter" }, { k: "sweet", label: "Sweet" },
-      { k: "acid", label: "Acid" }, { k: "funk", label: "Funk" }
+      { k: "malt", label: "Malt" }, { k: "hop", label: OLText("Hop") },
+      { k: "bitter", label: "Bitter" }, { k: "sweet", label: OLText("Sweet") },
+      { k: "acid", label: OLText("Acid") }, { k: "funk", label: "Funk" }
     ];
     var cx = 75, cy = 75, R = 52;
     var n = axes.length;
@@ -279,14 +279,14 @@
       // axis line
       rings += '<line class="radar-axis" x1="' + cx + '" y1="' + cy + '" x2="' + (cx + Math.cos(ang) * R).toFixed(1) + '" y2="' + (cy + Math.sin(ang) * R).toFixed(1) + '"/>';
     });
-    return '<svg class="radar" viewBox="0 0 150 150" aria-label="Flavor profile radar">' +
+    return '<svg class="radar" viewBox="0 0 150 150" aria-label="' + OLText("Flavor profile radar") + '">' +
       rings + '<polygon class="radar-poly" points="' + pts.join(" ") + '"/>' + labels.join("") + '</svg>';
   }
 
   function untappdRows(style) {
     var ex = (style.untappd && style.untappd.examples) || [];
     var rows = ex.map(function (e) {
-      return '<a class="untappd-row" href="' + e.url + '" target="_blank" rel="noopener" aria-label="Find ' + e.name + ' on Untappd">' +
+      return '<a class="untappd-row" href="' + e.url + '" target="_blank" rel="noopener" aria-label="' + OLText("Find ") + e.name + OLText(" on Untappd") + '">' +
         '<div style="min-width:0"><div class="ub-name">' + e.name + '</div>' +
         '<div class="ub-brewery">' + (e.brewery || "") + '</div></div>' +
         '<span class="ub-rating"><span class="ub-star">★</span>' + e.rating.toFixed(2) + '</span>' +
@@ -294,10 +294,10 @@
       '</a>';
     }).join("");
     var searchLink = style.untappd && style.untappd.styleSearch;
-    return '<div class="untappd-block"><div class="detail-section" style="margin-top:0"><h4>Iconic examples · Untappd</h4>' +
+    return '<div class="untappd-block"><div class="detail-section" style="margin-top:0"><h4>' + OLText("Iconic examples · Untappd") + '</h4>' +
       rows +
-      (searchLink ? '<a class="untappd-row" href="' + searchLink + '" target="_blank" rel="noopener" style="justify-content:center;color:var(--amber)">Browse all ' + style.name + ' on Untappd ↗</a>' : '') +
-      '<p class="untappd-note">Ratings are curated snapshots (0–5), not live Untappd data.</p></div></div>';
+      (searchLink ? '<a class="untappd-row" href="' + searchLink + '" target="_blank" rel="noopener" style="justify-content:center;color:var(--amber)">' + OLText("Browse all ") + style.name + OLText(" on Untappd ↗") + ' </a>' : '') +
+      '<p class="untappd-note">' + OLText("Ratings are curated snapshots (0–5), not live Untappd data.") + '</p></div></div>';
   }
 
   function relatedChips(style) {
@@ -308,7 +308,7 @@
       return '<button class="related-chip" data-related="' + id + '">' +
         '<span class="swatch' + (srm < 6 ? ' pale' : '') + '" style="background:' + OL.srm(srm) + '"></span>' + r.name + '</button>';
     }).join("");
-    return rel ? '<div class="detail-section"><h4>Related styles</h4><div class="related-chips">' + rel + '</div></div>' : '';
+    return rel ? '<div class="detail-section"><h4>' + OLText("Related styles") + '</h4><div class="related-chips">' + rel + '</div></div>' : '';
   }
 
   function renderDetail(style) {
@@ -327,7 +327,7 @@
             '<div class="detail-origin"><span class="flag">' + style.origin.flag + '</span>' +
               style.origin.place + ', ' + style.origin.country +
               ' <span class="yr">c.' + fmtYear(style.origin.year) + '</span>' +
-              (style.bjcp && style.bjcp !== "X" ? ' <span class="tag">BJCP ' + style.bjcp + '</span>' : ' <span class="tag">Emerging style</span>') +
+              (style.bjcp && style.bjcp !== "X" ? ' <span class="tag">BJCP ' + style.bjcp + '</span>' : ' <span class="tag">' + OLText("Emerging style") + '</span>') +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -336,15 +336,15 @@
           '<p class="detail-desc">' + style.description + '</p>' +
 
           '<div class="stat-block">' +
-            statBar("Alcohol · ABV", style.abv, "%", 1, "abv", 15) +
-            statBar("Bitterness · IBU", style.ibu, "", 0, "ibu", 120) +
+            statBar(OLText("Alcohol · ABV"), style.abv, "%", 1, "abv", 15) +
+            statBar(OLText("Bitterness · IBU"), style.ibu, "", 0, "ibu", 120) +
           '</div>' +
           srmRamp(style.srm) +
           serveRow(style) +
 
-          '<div class="detail-section"><h4>History &amp; heritage</h4><p class="detail-history">' + style.history + '</p></div>' +
+          '<div class="detail-section"><h4>' + OLText("History &amp; heritage") + '</h4><p class="detail-history">' + style.history + '</p></div>' +
 
-          '<div class="detail-section"><h4>Pairs with</h4><div class="pairings">' +
+          '<div class="detail-section"><h4>' + OLText("Pairs with") + '</h4><div class="pairings">' +
             style.pairings.map(function (p) { return '<span class="pairing">' + p + '</span>'; }).join("") +
           '</div></div>' +
         '</div>' +
@@ -359,11 +359,11 @@
         '</div>' +
 
         '<div class="detail-actions">' +
-          '<button class="btn btn-primary" data-add-journey="' + style.id + '">' + (inJ ? '✓ In your journey' : '+ Add to My Journey') + '</button>' +
-          '<button class="btn btn-ghost" data-toggle-compare="' + style.id + '">' + (inCompare ? '✓ Comparing' : '⚖ Compare') + '</button>' +
-          '<button class="btn btn-ghost" data-fly-map="' + style.id + '">📍 Show on map</button>' +
+          '<button class="btn btn-primary" data-add-journey="' + style.id + '">' + (inJ ? OLText("✓ In your journey") : OLText("+ Add to My Journey")) + '</button>' +
+          '<button class="btn btn-ghost" data-toggle-compare="' + style.id + '">' + (inCompare ? OLText("✓ Comparing") : OLText("⚖ Compare")) + '</button>' +
+          '<button class="btn btn-ghost" data-fly-map="' + style.id + '">' + OLText("📍 Show on map") + '</button>' +
         '</div>' +
-        (!inJ && OL.state.journey.length === 0 ? '<p class="journey-tip">Tip: Add styles you want to try — they become stamps in your passport.</p>' : '') +
+        (!inJ && OL.state.journey.length === 0 ? '<p class="journey-tip">' + OLText("Tip: Add styles you want to try — they become stamps in your passport.") + '</p>' : '') +
       '</div>';
 
     detailEmpty.classList.add("hidden");
@@ -374,7 +374,7 @@
   }
 
   function fmtYear(y) {
-    return y < 0 ? Math.abs(y) + " BCE" : "" + y;
+    return y < 0 ? Math.abs(y) + OLText(" BCE") : "" + y;
   }
 
   function syncPanelHeights() {
@@ -404,45 +404,20 @@
       return;
     }
 
-    // Preserve visual position inside the detail when its height changes (reduces upward jumps when switching styles)
-    let preScrollY = window.scrollY;
-    let distanceBelowDetailTop = 0;
-    if (detailPanel) {
-      const rect = detailPanel.getBoundingClientRect();
-      distanceBelowDetailTop = preScrollY - (preScrollY + rect.top);
-    }
-
     renderDetail(p.style);
     updateSelectionIndicator(p.style);
-    if (detailPanel) {
-      detailPanel.classList.remove("showing-empty");
-      // Natural full height for the beer style card (now full-width below the map)
-      detailPanel.style.height = "";
+    detailPanel.classList.remove("showing-empty");
+    detailPanel.style.height = "";
+
+    // Charts and the tree retain keyboard focus for browsing adjacent styles.
+    if (["surprise", "hero", "journey", "search", "map", "detail", "player", "culture"].includes(p.source)) {
+      const heading = detailContent.querySelector("h3");
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+      detailPanel.scrollIntoView({ block: "start" });
+    } else if (window.innerWidth < 1024 && p.source !== "boot" && p.source !== "tour") {
+      detailPanel.scrollIntoView({ block: "start" });
     }
-
-    // Do NOT clear map heights or the --map-viz-height var here.
-    // Map size is controlled by its own CSS (var + expand class) and should stay stable
-    // when navigating between styles.
-
-    // Restore the same distance below the top of the detail panel (after layout settles)
-    if (detailPanel) {
-      requestAnimationFrame(() => {
-        const newRect = detailPanel.getBoundingClientRect();
-        const target = preScrollY + newRect.top + distanceBelowDetailTop;
-        if (Math.abs(target - window.scrollY) > 5) {
-          window.scrollTo(0, target);
-        }
-      });
-    }
-
-    // scroll detail into view on small screens
-    if (window.innerWidth < 1024 && p.source !== "boot" && p.source !== "tour") {
-      setTimeout(function () { document.getElementById("detailPanel").scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
-    }
-  });
-
-  window.addEventListener("resize", () => {
-    // Cards are now stacked full-width; no cross-panel height syncing needed
   });
 
   // Persistent selection indicator (Stage 2 polish)
@@ -489,8 +464,8 @@
     var id = OL.state.selectedId;
     var addBtn = detailContent.querySelector("[data-add-journey]");
     var cmpBtn = detailContent.querySelector("[data-toggle-compare]");
-    if (addBtn) addBtn.textContent = OL.inJourney(id) ? "✓ In your journey" : "+ Add to My Journey";
-    if (cmpBtn) cmpBtn.textContent = OL.state.compare.indexOf(id) !== -1 ? "✓ Comparing" : "⚖ Compare";
+    if (addBtn) addBtn.textContent = OL.inJourney(id) ? OLText("✓ In your journey") : OLText("+ Add to My Journey");
+    if (cmpBtn) cmpBtn.textContent = OL.state.compare.indexOf(id) !== -1 ? OLText("✓ Comparing") : OLText("⚖ Compare");
   }
 
   // Detail panel click delegation
@@ -502,10 +477,10 @@
       var id = add.dataset.addJourney;
       if (OL.inJourney(id)) {
         OL.removeFromJourney(id);
-        window.toast("Removed from your journey", "✕");
+        window.toast(OLText("Removed from your journey"), "✕");
       } else {
         OL.addToJourney(id);
-        window.toast("Added to your journey", "🍺");
+        window.toast(OLText("Added to your journey"), "🍺");
         // Immediately drop the tip on first add for crisp feedback
         var tip = detailContent.querySelector(".journey-tip");
         if (tip) tip.remove();
@@ -516,7 +491,8 @@
     if (cmp) { OL.toggleCompare(cmp.dataset.toggleCompare); return; }
     var fly = e.target.closest("[data-fly-map]");
     if (fly) {
-      document.getElementById("explorer").scrollIntoView({ behavior: "smooth" });
+      window.OLMap.init();
+      document.querySelector(".area-map").scrollIntoView({ block: "center" });
       OL.emit("fly-request", fly.dataset.flyMap);
       return;
     }

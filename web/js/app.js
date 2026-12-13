@@ -149,6 +149,7 @@
     dec = dec || 0;
     var a = range[0].toFixed(dec).replace(/\.0$/, "");
     var b = range[1].toFixed(dec).replace(/\.0$/, "");
+    if (document.documentElement.lang === "da") { a = a.replace(".", ","); b = b.replace(".", ","); }
     return a + "–" + b + (unit || "");
   }
   function familyMeta(key) {

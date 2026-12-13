@@ -189,3 +189,21 @@ func TestGzipRefusedWithAnyZeroQuality(t *testing.T) {
 		}
 	}
 }
+
+func TestBrotliSidecar(t *testing.T) {
+	files := testFS()
+	files["js/app.js.br"] = &fstest.MapFile{Data: []byte("compressed")}
+	s, err := newAssetServer(files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for header, want := range map[string]string{"gzip, br": "br", "br;q=0, gzip": "gzip", "gzip, br;q=0.1": "gzip", "br;q=0": ""} {
+		rec := get(s, "/js/app.js", map[string]string{"Accept-Encoding": header})
+		if got := rec.Header().Get("Content-Encoding"); got != want {
+			t.Errorf("%s: got %q, want %q", header, got, want)
+		}
+	}
+	if get(s, "/js/app.js.br", nil).Code != 404 {
+		t.Fatal("sidecar exposed")
+	}
+}

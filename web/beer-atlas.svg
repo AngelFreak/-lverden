@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512" fill="none">
+  <title>Three beers against a globe</title>
+  <defs>
+    <linearGradient id="lager" x2="0" y2="1">
+      <stop stop-color="#f39610"/>
+      <stop offset="1" stop-color="#ffd557"/>
+    </linearGradient>
+    <linearGradient id="ale" x2="0" y2="1">
+      <stop stop-color="#9d3515"/>
+      <stop offset=".68" stop-color="#e06812"/>
+      <stop offset="1" stop-color="#ffac23"/>
+    </linearGradient>
+    <linearGradient id="stout" x2="0" y2="1">
+      <stop stop-color="#5a2918"/>
+      <stop offset=".25" stop-color="#251510"/>
+      <stop offset="1" stop-color="#140f0c"/>
+    </linearGradient>
+    <pattern id="grain" width="128" height="128" patternUnits="userSpaceOnUse">
+      <filter id="paper" x="0" y="0" width="100%" height="100%">
+        <feTurbulence baseFrequency=".48" numOctaves="3" stitchTiles="stitch"/>
+        <feColorMatrix type="saturate" values="0"/>
+      </filter>
+      <rect width="128" height="128" filter="url(#paper)"/>
+    </pattern>
+    <path id="flute" d="M118 131H254L213 374Q210 395 193 398H179Q162 395 159 374Z"/>
+    <path id="pint" d="M386 186H547L541 240C540 251 555 262 538 285L522 408Q521 419 510 419H423Q412 419 411 408L395 285C378 262 393 251 392 240Z"/>
+    <path id="bowl" d="M234 234H406C389 284 430 301 421 350C415 386 376 411 320 411S225 386 219 350C210 301 251 284 234 234Z"/>
+    <clipPath id="glasses">
+      <use href="#flute"/><use href="#pint"/><use href="#bowl"/>
+    </clipPath>
+  </defs>
+
+  <!-- The tilted graticule echoes the mark in the masthead. -->
+  <g stroke="#ac7737" transform="rotate(24 320 237)">
+    <circle cx="320" cy="237" r="209" fill="#211709" fill-opacity=".52" stroke-width="2"/>
+    <g opacity=".68" stroke-width="1.4">
+      <ellipse cx="320" cy="237" rx="162" ry="209"/>
+      <ellipse cx="320" cy="237" rx="83" ry="209"/>
+      <path d="M320 11V463M111 237H529M123 167Q320 248 517 167M162 100Q320 182 478 100M221 53Q320 106 419 53M123 307Q320 226 517 307M162 374Q320 292 478 374"/>
+    </g>
+    <circle cx="320" cy="237" r="218" stroke-dasharray="1 9" stroke-width="4"/>
+  </g>
+  <path d="M87 322C-58 231 501 55 563 139Q593 183 507 242" stroke="#efb34d" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 7"/>
+  <g fill="#ffc14a" stroke="#1b1109" stroke-width="4">
+    <circle cx="296" cy="154" r="8"/><circle cx="499" cy="121" r="8"/>
+  </g>
+  <g stroke="#956632" stroke-width="2" stroke-linecap="round">
+    <path d="M48 424H592M99 438H252M388 438H541M181 452H459"/>
+  </g>
+
+  <!-- Pilsner -->
+  <g stroke-linejoin="round">
+    <path d="M177 389H195Q195 409 229 412Q236 413 236 421H136Q136 413 143 412Q177 409 177 389Z" fill="#e1bb79" stroke="#ffedc3" stroke-width="3"/>
+    <use href="#flute" fill="url(#lager)"/>
+    <path d="M119 133Q111 106 135 100Q142 83 165 88Q185 67 210 88Q236 82 243 106Q260 111 253 133L249 163Q211 174 172 165Q139 159 124 166Z" fill="#fff1cd"/>
+    <path d="M124 159Q157 151 184 160T250 155L249 168Q216 177 184 169T125 169Z" fill="#edc480"/>
+    <path d="M222 171L197 393Q206 390 208 373L242 169Z" fill="#b14e09" opacity=".53"/>
+    <path d="M135 141L171 367L145 141Z" fill="#fff7d1"/>
+    <use href="#flute" stroke="#ffedc3" stroke-width="4"/>
+    <path d="M134 415H238" stroke="#1a1008" stroke-width="2"/>
+    <g fill="#fff3bf">
+      <circle cx="177" cy="204" r="4"/><circle cx="192" cy="222" r="2"/>
+      <circle cx="203" cy="184" r="3"/><circle cx="179" cy="252" r="2"/>
+      <circle cx="194" cy="278" r="4"/><circle cx="186" cy="307" r="2"/>
+    </g>
+
+    <!-- Nonic pint -->
+    <use href="#pint" fill="url(#stout)"/>
+    <path d="M386 186Q387 162 410 166Q421 150 443 158Q461 138 484 157Q502 151 517 166Q545 159 547 186L543 218Q469 230 390 218Z" fill="#e9b46b"/>
+    <path d="M386 187Q387 162 410 166Q421 150 443 158Q461 138 484 157Q502 151 517 166Q545 159 547 187Z" fill="#ffdfaa"/>
+    <path d="M407 220L435 409H459L423 222Z" fill="#874323" opacity=".65"/>
+    <path d="M524 198L520 244Q534 264 517 283L506 385L525 282Q538 263 528 244L533 198Z" fill="#ffe5ae" opacity=".85"/>
+    <path d="M396 279Q469 291 537 278M413 406H522" stroke="#c98747" stroke-width="3"/>
+    <use href="#pint" stroke="#ffdfaa" stroke-width="4"/>
+
+    <!-- Tulip glass -->
+    <path d="M311 403V424Q311 438 268 441Q257 442 257 450H383Q383 442 372 441Q329 438 329 424V403Z" fill="#e8b060" stroke="#ffedc3" stroke-width="4"/>
+    <use href="#bowl" fill="url(#ale)" stroke="#130d07" stroke-width="16"/>
+    <path d="M234 234Q227 211 251 202Q257 181 281 187Q302 165 328 184Q354 169 373 193Q405 190 406 234L401 262Q361 254 320 264T239 262Z" fill="#fff0ca" stroke="#130d07" stroke-width="6"/>
+    <path d="M240 253Q285 264 320 255T400 253V266Q358 261 320 269T240 266Z" fill="#efbf72"/>
+    <path d="M382 263C386 308 442 361 353 399C413 356 368 310 382 263Z" fill="#7e230d" opacity=".65"/>
+    <path d="M248 245C264 289 192 345 272 386C220 338 277 303 261 245Z" fill="#fff4cc" opacity=".9"/>
+    <path d="M393 272C395 299 418 323 407 355" stroke="#ffe2a2" stroke-width="4" stroke-linecap="round"/>
+    <use href="#bowl" stroke="#ffedc3" stroke-width="4"/>
+    <g fill="#ffcf71">
+      <circle cx="310" cy="294" r="4"/><circle cx="326" cy="306" r="2"/>
+      <circle cx="344" cy="284" r="3"/><circle cx="295" cy="325" r="2"/>
+      <circle cx="332" cy="348" r="4"/><circle cx="316" cy="366" r="2"/>
+    </g>
+  </g>
+  <rect x="110" y="130" width="440" height="290" clip-path="url(#glasses)" fill="url(#grain)" opacity=".22"/>
+</svg>

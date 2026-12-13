@@ -17,15 +17,14 @@
 }
 
 # Content-Security-Policy tuned to exactly what Ølverden loads. Fonts, D3 and
-# Leaflet are self-hosted inside the binary, so the only third party left is
-# the CartoDB tile server for map images.
+# Leaflet are self-hosted inside the binary, including the map boundaries.
 #   scripts : self only. No inline <script>, no inline handlers, no eval.
 #   styles  : self + 'unsafe-inline' (markup uses style="" attributes; styles
 #             can't execute code).
-#   images  : self + data: (SVG favicon) + CartoDB dark tiles.
+#   images  : self + data: (SVG favicon).
 (app_csp) {
 	header {
-		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://*.basemaps.cartocdn.com; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 	}
 }
 

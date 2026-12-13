@@ -18,3 +18,7 @@ docker-compose.yml
 Caddyfile
 .env
 .env.example
+
+**/.swarm
+**/.claude-flow
+deploy

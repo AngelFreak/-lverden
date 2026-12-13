@@ -28,15 +28,66 @@
   }
   function d3avg(a) { return a.reduce(function (x, y) { return x + y; }, 0) / a.length; }
 
+  // The atlas and animated globe share one lazy request.
+  let geography;
+  function countries() {
+    if (!geography) geography = fetch("vendor/countries-50m.json").then(response => {
+      if (!response.ok) throw new Error(response.statusText);
+      return response.json();
+    }).catch(error => {
+      geography = null;
+      throw error;
+    });
+    return geography;
+  }
+
+  async function loadCountries() {
+    try {
+      const data = await countries();
+      L.geoJSON(data, {
+        pane: "countries", interactive: false,
+        style: { className: "country-border", color: "#78634d", weight: 1,
+                 fillColor: "#352d22", fillOpacity: 1 }
+      }).addTo(map);
+
+      const names = new Intl.DisplayNames([document.documentElement.lang], { type: "region" });
+      const labels = L.layerGroup().addTo(map);
+      function labelCountries() {
+        labels.clearLayers();
+        const bounds = map.getBounds().pad(0.1);
+        const zoom = map.getZoom();
+        data.features.forEach(function (feature) {
+          const p = feature.properties;
+          const point = [p.LABEL_Y, p.LABEL_X];
+          if (!bounds.contains(point) || zoom < p.LABELRANK) return;
+          const code = p.ISO_A2_EH;
+          const name = /^[A-Z]{2}$/.test(code) ? names.of(code) : p.NAME;
+          L.marker(point, {
+            interactive: false, keyboard: false, pane: "countryNames",
+            icon: L.divIcon({ className: "country-name", html: name, iconSize: [120, 20] })
+          }).addTo(labels);
+        });
+      }
+      labelCountries();
+      map.on("moveend", labelCountries);
+    } catch (error) {
+      console.error("Map geography", error);
+      window.toast(OLText("Could not load country borders"), "!");
+    }
+  }
+
   function init() {
     map = L.map("map", {
       center: [48, 8], zoom: 4, minZoom: 2, maxZoom: 10,
-      worldCopyJump: true, zoomControl: true, attributionControl: true
+      maxBounds: [[-85, -180], [85, 180]], zoomControl: false, attributionControl: true
     });
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
-      subdomains: "abcd", maxZoom: 19
-    }).addTo(map);
+    // Keep geography below all interactive layers, even if it arrives after a selection.
+    L.control.zoom({ zoomInTitle: OLText("Zoom in"), zoomOutTitle: OLText("Zoom out") }).addTo(map);
+    map.createPane("countries").style.zIndex = 250;
+    map.createPane("countryNames").style.zIndex = 260;
+    map.attributionControl.addAttribution("Natural Earth");
+    loadCountries();
+    new ResizeObserver(function () { map.invalidateSize({ pan: false }); }).observe(map.getContainer());
 
     orbLayer = L.layerGroup().addTo(map);
     selLayer = L.layerGroup().addTo(map);
@@ -47,7 +98,7 @@
     drawJourney();
 
     document.getElementById("mapReset").addEventListener("click", function () {
-      map.flyTo([48, 8], 4, { duration: reduceMotion ? 0 : 0.8 });
+      map.setView([48, 8], 4, { animate: !reduceMotion });
     });
 
     // Map expand toggle (Stage 3)
@@ -55,12 +106,12 @@
     var mapFrame = document.getElementById("map").parentNode; // .viz-frame
     expandBtn.addEventListener("click", function () {
       var isExpanded = mapFrame.classList.toggle("map-expanded");
-      expandBtn.textContent = isExpanded ? "Collapse" : "Expand";
+      expandBtn.textContent = isExpanded ? OLText("Collapse") : OLText("Expand");
       expandBtn.setAttribute("aria-expanded", isExpanded ? "true" : "false");
       // timing safety for Leaflet after CSS height change
       requestAnimationFrame(function () {
-        setTimeout(function () { 
-          if (map) map.invalidateSize(); 
+        setTimeout(function () {
+          if (map) map.invalidateSize();
           // re-sync detail height if in empty state, since map size changed
           if (window.syncPanelHeights) window.syncPanelHeights();
         }, 60);
@@ -75,8 +126,8 @@
     if (show && !el) {
       el = document.createElement("div");
       el.className = "map-empty";
-      el.innerHTML = '<div><strong>No origins match</strong><br>No styles fit these filters.' +
-        ' <button class="link-btn" data-clear-filters>Clear filters</button></div>';
+      el.innerHTML = '<div><strong>' + OLText("No origins match") + '</strong><br>' + OLText("No styles fit these filters.") +
+        ' <button class="link-btn" data-clear-filters>' + OLText("Clear filters") + '</button></div>';
       frame.appendChild(el);
     } else if (!show && el) {
       el.remove();
@@ -99,7 +150,7 @@
         weight: 1.5,
         className: "origin-orb"
       });
-      orb.bindTooltip(a.flag + " " + c + " · " + a.count + " styles", { direction: "top", opacity: 0.9 });
+      orb.bindTooltip(a.flag + " " + c + " · " + a.count + OLText(" styles"), { direction: "top", opacity: 0.9 });
       orb.on("click", function () { openCountryPopup(a); });
       orb.addTo(orbLayer);
 
@@ -123,7 +174,7 @@
       return '<div class="pop-item" data-id="' + s.id + '"><span class="swatch' + (srm < 6 ? ' pale' : '') + '" style="background:' + OL.srm(srm) + '"></span>' + s.name + '</div>';
     }).join("");
     var html = '<div class="map-popup"><h4>' + a.flag + ' ' + a.country + '</h4>' +
-      '<div style="font-size:0.78rem;color:var(--ink-dim)">' + a.count + ' styles born here</div>' +
+      '<div style="font-size:0.78rem;color:var(--ink-dim)">' + a.count + OLText(" styles born here") + '</div>'  +
       '<div class="pop-list">' + list + '</div></div>';
     var popup = L.popup({ maxWidth: 260, className: "ol-popup" }).setLatLng([a.lat, a.lng]).setContent(html).openOn(map);
     // delegate clicks in popup
@@ -180,7 +231,7 @@
       drawArc([from.lat, from.lng], ll);
       animateRing(ring);
     }
-    map.flyTo(ll, Math.max(map.getZoom(), 5), { duration: (animate && !reduceMotion) ? 1 : 0 });
+    map.flyTo(ll, Math.max(map.getZoom(), 5), { animate: animate && !reduceMotion, duration: 1 });
   }
 
   function drawArc(from, to) {
@@ -235,7 +286,7 @@
       var pin = L.circleMarker([s.origin.lat, s.origin.lng], {
         radius: 6, color: "var(--ruby-bright)", fillColor: "#B03A2E", fillOpacity: 0.85, weight: 2, className: "journey-pin"
       });
-      pin.bindTooltip("🍺 " + s.name + " (in your journey)", { direction: "top" });
+      pin.bindTooltip("🍺 " + s.name + OLText(" (in your journey)"), { direction: "top" });
       pin.on("click", function () { OL.selectStyle(id, "map"); });
       pin.addTo(journeyLayer);
     });
@@ -264,6 +315,7 @@
   });
 
   window.OLMap = {
+    countries: countries,
     init: function () {
       if (map) return; // idempotent: boot starts it lazily, tours may ask again
       init();

@@ -58,8 +58,8 @@
     if (show && !el) {
       el = document.createElement("div");
       el.className = "viz-empty";
-      el.innerHTML = '<div><strong>No styles match</strong><br>Nothing fits these filters. ' +
-        '<button class="link-btn" data-clear-filters>Clear filters</button></div>';
+      el.innerHTML = '<div><strong>' + OLText("No styles match") + '</strong><br>' + OLText("Nothing fits these filters.") + ' ' +
+        '<button class="link-btn" data-clear-filters>' + OLText("Clear filters") + '</button></div>';
       frame.appendChild(el);
     } else if (!show && el) { el.remove(); }
   }
@@ -112,8 +112,8 @@
       .call(d3.axisLeft(y).ticks(Math.max(3, ticks - 2)).tickSize(-iw))
       .call(function (a) { a.select(".domain").remove(); a.selectAll(".tick line").attr("stroke-opacity", 0.35); });
     if (!labels) return;
-    g.append("text").attr("x", iw).attr("y", ih + 34).attr("text-anchor", "end").attr("class", "axis-title").text("Alcohol (ABV %) →");
-    g.append("text").attr("x", 0).attr("y", -10).attr("class", "axis-title").text("↑ Bitterness (IBU)");
+    g.append("text").attr("x", iw).attr("y", ih + 34).attr("text-anchor", "end").attr("class", "axis-title").text(OLText("Alcohol (ABV %) →"));
+    g.append("text").attr("x", 0).attr("y", -10).attr("class", "axis-title").text(OLText("↑ Bitterness (IBU)"));
   }
 
   function rangeRect(sel, x, y) {
@@ -170,7 +170,7 @@
       .attr("opacity", function (d) { return activeIds.has(d.id) ? 1 : 0.12; })
       .attr("tabindex", function (d) { return activeIds.has(d.id) ? 0 : null; })
       .attr("role", function (d) { return activeIds.has(d.id) ? "button" : null; })
-      .attr("aria-label", function (d) { return d.name + ", " + OL.fmtRange(d.abv, "% ABV", 1) + ", " + OL.fmtRange(d.ibu, " IBU", 0) + ". Select to view."; });
+      .attr("aria-label", function (d) { return d.name + ", " + OL.fmtRange(d.abv, "% ABV", 1) + ", " + OL.fmtRange(d.ibu, " IBU", 0) + OLText(". Select to view."); });
     bindStyleMarks(dots, function (d, on, el) {
       d3.select(el).attr("r", on || d.id === OL.state.selectedId ? 7.5 : 5);
       showRange(on ? d : selected);
@@ -197,7 +197,7 @@
       var shown = mine.filter(function (s) { return activeIds.has(s.id); }).length;
       g.append("text").attr("class", "panel-label").attr("x", 0).attr("y", -12)
         .text(f.name).append("tspan").attr("class", "panel-count")
-        .text("  " + (shown === mine.length ? mine.length : shown + " of " + mine.length));
+        .text("  " + (shown === mine.length ? mine.length : shown + OLText(" of ") + mine.length));
       function strokeOpacity(d) { return activeIds.has(d.id) ? (d.id === OL.state.selectedId ? 1 : 0.5) : 0.12; }
       function fillOpacity(d) { return activeIds.has(d.id) ? 0.16 : 0.04; }
       axes(g, x, y, iw, ih, 4, false);
@@ -214,7 +214,7 @@
         .attr("stroke-width", function (d) { return d.id === OL.state.selectedId ? 2 : 1; })
         .attr("tabindex", function (d) { return activeIds.has(d.id) ? 0 : null; })
         .attr("role", function (d) { return activeIds.has(d.id) ? "button" : null; })
-        .attr("aria-label", function (d) { return d.name + ": " + OL.fmtRange(d.abv, "% ABV", 1) + ", " + OL.fmtRange(d.ibu, " IBU", 0) + ". Select to view."; });
+        .attr("aria-label", function (d) { return d.name + ": " + OL.fmtRange(d.abv, "% ABV", 1) + ", " + OL.fmtRange(d.ibu, " IBU", 0) + OLText(". Select to view."); });
       bindStyleMarks(boxes, function (d, on, el) {
         d3.select(el).raise().attr("fill-opacity", on ? 0.45 : fillOpacity(d)).attr("stroke-opacity", on ? 1 : strokeOpacity(d));
       });
@@ -250,13 +250,13 @@
 
     function toggleCountry(d) {
       OL.setFilter("country", OL.state.filters.country === d.country ? "" : d.country);
-      window.toast(OL.state.filters.country ? "Filtered to " + d.flag + " " + d.country : "Showing every nation", "🗺️");
+      window.toast(OL.state.filters.country ? OLText("Filtered to ") + d.flag + " " + d.country : OLText("Showing every nation"), "🗺️");
     }
     var row = svg.selectAll("g.unit-row").data(layout).join("g").attr("class", "unit-row")
       .attr("transform", function (r) { return "translate(0," + r.y + ")"; });
     row.append("text").attr("class", "unit-label").attr("x", labelW - 12).attr("y", cell - 3).attr("text-anchor", "end")
       .attr("tabindex", 0).attr("role", "button")
-      .attr("aria-label", function (r) { return r.d.country + ", " + r.d.styles.length + " styles. Activate to filter the explorer to this country."; })
+      .attr("aria-label", function (r) { return r.d.country + ", " + r.d.styles.length + OLText(" styles. Activate to filter the explorer to this country."); })
       .text(function (r) { return r.d.flag + " " + r.d.country; })
       .on("click", function (e, r) { toggleCountry(r.d); })
       .on("keydown", function (e, r) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleCountry(r.d); } });
@@ -299,7 +299,7 @@
     // The craft era, annotated: where the dots pile up.
     g.append("rect").attr("x", x(1975)).attr("width", iw - x(1975)).attr("y", -8).attr("height", fams.length * laneH + 8)
       .attr("fill", "var(--amber)").attr("opacity", 0.06);
-    g.append("text").attr("class", "axis-title").attr("x", x(1975) + 6).attr("y", -12).text("craft era");
+    g.append("text").attr("class", "axis-title").attr("x", x(1975) + 6).attr("y", -12).text(OLText("craft era"));
     g.append("g").attr("class", "chart-axis").attr("transform", "translate(0," + fams.length * laneH + ")")
       .call(d3.axisBottom(x).ticks(narrow ? 5 : 12).tickFormat(d3.format("d")).tickSize(-fams.length * laneH))
       .call(function (a) { a.select(".domain").remove(); a.selectAll(".tick line").attr("stroke-opacity", 0.3); });
@@ -331,21 +331,21 @@
       .attr("opacity", function (d) { return activeIds.has(d.id) ? 1 : 0.12; })
       .attr("tabindex", function (d) { return activeIds.has(d.id) ? 0 : null; })
       .attr("role", function (d) { return activeIds.has(d.id) ? "button" : null; })
-      .attr("aria-label", function (d) { return d.name + ", " + d.origin.place + ", " + fmtYear(d.origin.year) + ". Select to view."; });
+      .attr("aria-label", function (d) { return d.name + ", " + d.origin.place + ", " + fmtYear(d.origin.year) + OLText(". Select to view."); });
     bindStyleMarks(dots, function (d, on, el) { d3.select(el).attr("r", on || d.id === OL.state.selectedId ? R + 2 : R); });
   }
 
   /* --------------------------- table ---------------------------- */
   var sortKey = "name", sortDir = 1;
   var COLUMNS = [
-    { key: "name", label: "Style", get: function (s) { return s.name; } },
-    { key: "family", label: "Family", get: function (s) { return OL.familyMeta(s.family).name; } },
-    { key: "country", label: "Origin", get: function (s) { return s.origin.country; } },
-    { key: "year", label: "Year", get: function (s) { return s.origin.year; }, mono: true },
+    { key: "name", label: OLText("Style"), get: function (s) { return s.name; } },
+    { key: "family", label: OLText("Family"), get: function (s) { return OL.familyMeta(s.family).name; } },
+    { key: "country", label: OLText("Origin"), get: function (s) { return s.origin.country; } },
+    { key: "year", label: OLText("Year"), get: function (s) { return s.origin.year; }, mono: true },
     { key: "abv", label: "ABV", get: function (s) { return OL.mid(s.abv); }, mono: true, fmt: function (s) { return OL.fmtRange(s.abv, "%", 1); } },
     { key: "ibu", label: "IBU", get: function (s) { return OL.mid(s.ibu); }, mono: true, fmt: function (s) { return OL.fmtRange(s.ibu, "", 0); } },
     { key: "srm", label: "SRM", get: function (s) { return OL.mid(s.srm); }, mono: true, fmt: function (s) { return OL.fmtRange(s.srm, "", 0); } },
-    { key: "rating", label: "Top rating", get: function (s) { return topRating(s); }, mono: true, rating: true }
+    { key: "rating", label: OLText("Top rating"), get: function (s) { return topRating(s); }, mono: true, rating: true }
   ];
   function topRating(s) {
     var ex = (s.untappd && s.untappd.examples) || [];
@@ -370,8 +370,8 @@
     var note = document.getElementById("tableNote");
     if (active.length === 0) {
       tbody.innerHTML = '<tr><td colspan="' + COLUMNS.length + '" style="text-align:center;padding:2.5rem 1rem;color:var(--ink-muted)">' +
-        '<strong style="font-family:var(--font-display);font-size:1.1rem">No styles match</strong><br>' +
-        'Nothing fits these filters. <button class="link-btn" data-clear-filters>Clear filters</button></td></tr>';
+        '<strong style="font-family:var(--font-display);font-size:1.1rem">' + OLText("No styles match") + '</strong><br>' +
+        '' + OLText("Nothing fits these filters.") + ' <button class="link-btn" data-clear-filters>' + OLText("Clear filters") + '</button></td></tr>';
       note.textContent = "";
       return;
     }
@@ -396,10 +396,10 @@
 
     note.textContent = active.length > 120
       ? "Showing 120 of " + active.length + " matching styles. Narrow with filters to see the rest."
-      : active.length + " matching styles.";
+      : active.length + OLText(" matching styles.");
   }
 
-  function fmtYear(y) { return y < 0 ? Math.abs(y) + " BCE" : "" + y; }
+  function fmtYear(y) { return y < 0 ? Math.abs(y) + OLText(" BCE") : "" + y; }
 
   document.getElementById("dataTable").addEventListener("click", function (e) {
     if (e.target.closest("[data-clear-filters]")) { OL.clearFilters(); return; }
@@ -424,13 +424,13 @@
     var slots = ids.map(function (id) {
       var s = OL.byId[id]; var srm = OL.mid(s.srm);
       return '<div class="compare-slot"><span class="swatch' + (srm < 6 ? ' pale' : '') + '" style="background:' + OL.srm(srm) + '"></span>' + s.name +
-        ' <span class="rm" data-rm="' + id + '" role="button" aria-label="Remove ' + s.name + '">✕</span></div>';
+        ' <span class="rm" data-rm="' + id + '" role="button" aria-label="' + OLText("Remove ") + s.name + '">✕</span></div>';
     }).join("");
     compareInner.innerHTML =
-      '<strong style="font-family:var(--font-mono);font-size:0.72rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--amber)">Compare</strong>' +
+      '<strong style="font-family:var(--font-mono);font-size:0.72rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--amber)">' + OLText("Compare") + '</strong>' +
       slots +
-      (ids.length >= 2 ? '<button class="btn btn-primary btn-sm" id="compareShow" style="margin-left:auto">See comparison</button>' : '<span style="margin-left:auto;color:var(--ink-dim);font-size:0.8rem">Add ' + (2 - ids.length) + ' more to compare</span>') +
-      '<button class="btn btn-ghost btn-sm" id="compareClear">Clear</button>';
+      (ids.length >= 2 ? '<button class="btn btn-primary btn-sm" id="compareShow" style="margin-left:auto">' + OLText("See comparison") + '</button>' : '<span style="margin-left:auto;color:var(--ink-dim);font-size:0.8rem">' + OLText("Add one more to compare") + '</span>') +
+      '<button class="btn btn-ghost btn-sm" id="compareClear">' + OLText("Clear") + '</button>';
   });
 
   compareInner.addEventListener("click", function (e) {
@@ -456,15 +456,15 @@
         compareRow("ABV", OL.fmtRange(s.abv, "%", 1)) +
         compareRow("IBU", OL.fmtRange(s.ibu, "", 0)) +
         compareRow("SRM", OL.fmtRange(s.srm, "", 0)) +
-        compareRow("Family", OL.familyMeta(s.family).name) +
-        compareRow("Year", fmtYear(s.origin.year)) +
+        compareRow(OLText("Family"), OL.familyMeta(s.family).name) +
+        compareRow(OLText("Year"), fmtYear(s.origin.year)) +
         compareRow("Top Untappd", "★ " + topRating(s).toFixed(2)) +
       '</div>';
     }).join("");
 
     modal.innerHTML =
-      '<button class="modal-close" aria-label="Close">✕</button>' +
-      '<div class="modal-head"><span class="eyebrow">Side by side</span><h2 id="articleModalTitle" style="font-size:2rem">Comparison</h2></div>' +
+      '<button class="modal-close" aria-label="' + OLText("Close") + '">✕</button>' +
+      '<div class="modal-head"><span class="eyebrow">' + OLText("Side by side") + '</span><h2 id="articleModalTitle" style="font-size:2rem">' + OLText("Comparison") + '</h2></div>' +
       '<div class="modal-body"><div class="compare-drawer-grid">' + cols + '</div></div>';
 
     modal.setAttribute("tabindex", "-1");

@@ -32,7 +32,7 @@
         .filter(function (gr) { return gr.children.length; });
       return { name: f.name, type: "family", key: f.key, color: f.color, children: kids };
     });
-    return { name: "Beer", type: "root", children: famNodes };
+    return { name: OLText("Beer"), type: "root", children: famNodes };
   }
 
   function init() {
@@ -271,8 +271,8 @@
     if (show && !el) {
       el = document.createElement("div");
       el.className = "viz-empty";
-      el.innerHTML = '<div><strong>No styles match</strong><br>Nothing in the tree fits these filters. ' +
-        '<button class="link-btn" data-clear-filters>Clear filters</button></div>';
+      el.innerHTML = '<div><strong>' + OLText("No styles match") + '</strong><br>' + OLText("Nothing in the tree fits these filters.") + ' ' +
+        '<button class="link-btn" data-clear-filters>' + OLText("Clear filters") + '</button></div>';
       frameEl.appendChild(el);
     } else if (!show && el) { el.remove(); }
   }

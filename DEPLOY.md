@@ -1,5 +1,7 @@
 # Deploying Ølverden
 
+For the shared Hetzner host, see [the deployment script and instructions](deploy/hetzdock/README.md). The standalone setup below runs its own proxy.
+
 Ølverden ships as a single self-contained Go binary (all assets embedded via
 `go:embed`). This directory packages it as a Docker image behind **Caddy**, which
 terminates TLS (Let's Encrypt) and reverse-proxies to the app — served at
@@ -15,7 +17,7 @@ Internet ──443──▶ Caddy ──8087──▶ olverden (Go binary, asset
 
 | File | Purpose |
 |---|---|
-| `Dockerfile` | Multi-stage build → static (~18 MB) Alpine image, non-root, `/health` healthcheck |
+| `Dockerfile` | Multi-stage build → static Go binary in a non-root scratch image with a built-in health check |
 | `docker-compose.yml` | `olverden` + `caddy` services, hardened (cap_drop, no-new-privileges, read-only, pinned Caddy digest) |
 | `Caddyfile` | TLS + reverse proxy + security headers + a CSP tuned to what the app loads |
 | `.env.example` | Template — copy to `.env`, set `ACME_EMAIL` |
@@ -69,8 +71,7 @@ rate limits).
 - **Strict CSP**: `script-src 'self'` only — no CDNs, no `'unsafe-eval'`, no
   `'unsafe-inline'`, because D3, Leaflet and the fonts are vendored into `web/`
   and the app has no inline scripts or event handlers.
-- **One third party left**: CartoDB map tiles (allow-listed in `img-src`). The
-  map starts lazily when scrolled near, so tiles never block first paint.
+- The map loads local Natural Earth country boundaries when scrolled near.
 - **Caching**: the binary fingerprints asset URLs and marks them immutable;
   `index.html` is `no-cache` + ETag, so a deploy is picked up on the next visit.
 - **Ratings/data**: fully static (BJCP 2021 specs + curated Untappd snapshots) —
