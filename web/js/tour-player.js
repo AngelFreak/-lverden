@@ -226,6 +226,11 @@
     part("Next").textContent = index === steps.length - 1 ? OLText("Finish ✓") : OLText("Next →");
   }
 
+  let counted = false;
+  function finishTour() {
+    if (!counted) window.dispatchEvent(new CustomEvent("fjord-tour", {detail: 2}));
+    counted = true;
+  }
   function tick(now) {
     const delta = Math.max(0, Math.min(now - lastTime, 250));
     lastTime = now;
@@ -238,6 +243,7 @@
       part("Rail").children[index].style.setProperty("--read", elapsed / duration);
       if (elapsed === duration) {
         if (index < steps.length - 1) return show(index + 1);
+        finishTour();
         running = false;
         controls();
       }
@@ -328,7 +334,7 @@
 
   part("Close").onclick = () => dialog.close();
   part("Prev").onclick = () => move(-1);
-  part("Next").onclick = () => index === steps.length - 1 ? dialog.close() : move(1);
+  part("Next").onclick = () => index === steps.length - 1 ? (finishTour(), dialog.close()) : move(1);
   part("Play").onclick = toggle;
   part("Beer").onclick = () => {
     dialog.close();
@@ -384,6 +390,8 @@
       showChart(false);
       part("View").hidden = historical;
       dialog.showModal();
+      counted = false;
+      window.dispatchEvent(new CustomEvent("fjord-tour", {detail: 1}));
       show(0);
       if (!land) OLMap.countries().then(data => {
         land = globeLand(data);

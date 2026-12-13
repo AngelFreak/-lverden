@@ -37,6 +37,8 @@ for name in files:
 
 def fingerprint(match):
     name = match[1]
+    if name == "/_fjord/consent.js":
+        return match[0]
     if name not in files:
         raise ValueError(f"Unknown asset: {name}")
     return match[0][:-1] + version(name) + '"'
